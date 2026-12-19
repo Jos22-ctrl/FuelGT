@@ -1,0 +1,6 @@
+{
+  "name": "FuelGT",
+  "description": "Plataforma independiente de monitoreo y comparación de precios de combustibles en Guatemala, iniciando en el departamento de Jutiapa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

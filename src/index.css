@@ -1,0 +1,101 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  /* Modular Brand & Semantic Palette */
+  --color-brand-primary: #0f5c4d;
+  --color-brand-primary-hover: #0b463a;
+  --color-brand-primary-soft: #eaf3f1;
+  --color-brand-secondary: #1e3a5f;
+
+  --color-canvas: #f3f5f7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef1f4;
+  --color-border-subtle: #e2e6ea;
+  --color-border-strong: #cbd2d9;
+
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748b;
+
+  /* Trust Status Semantic Tokens */
+  --color-status-official: #0f5c4d;
+  --color-status-official-bg: #eaf3f1;
+  --color-status-verified: #1d4ed8;
+  --color-status-verified-bg: #eff6ff;
+  --color-status-reported: #a16207;
+  --color-status-reported-bg: #fefce8;
+  --color-status-outdated: #991b1b;
+  --color-status-outdated-bg: #fef2f2;
+
+  /* Fuel Series Colors */
+  --color-fuel-superior: #0f5c4d;
+  --color-fuel-regular: #2563eb;
+  --color-fuel-diesel: #d97706;
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Mobile safe-area helper for fixed bottom tab bar & sheets */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Hide scrollbars on horizontal mobile chip strips while keeping scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle desktop scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Keep Leaflet controls neatly beneath modals & bottom sheet */
+.leaflet-container {
+  z-index: 1;
+  font-family: var(--font-sans);
+}
+.leaflet-pane {
+  z-index: 1;
+}
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 2;
+}

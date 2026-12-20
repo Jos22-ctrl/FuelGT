@@ -45,6 +45,27 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a,
+  select {
+    touch-action: manipulation;
+  }
+
+  /* Evita el zoom automático molesto de Safari en iOS al enfocar campos */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 
   h1, h2, h3, h4 {
@@ -57,18 +78,65 @@
   }
 }
 
-/* Mobile safe-area helper for fixed bottom tab bar & sheets */
+/* iOS Safe-Area helpers (Dynamic Island / notch & Home Indicator) */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
 .pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 6px);
+}
+.px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+.pb-tabbar-safe {
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Hide scrollbars on horizontal mobile chip strips while keeping scroll */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+/* iOS translucent frosted glass (Navigation Bar & Tab Bar) */
+.ios-glass {
+  background-color: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
 }
+html.dark .ios-glass {
+  background-color: rgba(19, 27, 36, 0.8);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+/* Smooth iOS bottom-sheet entrance animations */
+@keyframes iosSheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes iosFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ios-sheet-up {
+  animation: iosSheetUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ios-backdrop-in {
+  animation: iosFadeIn 200ms ease-out both;
+}
+
+/* Momentum scrolling for horizontal chip strips */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Subtle desktop scrollbars */
@@ -99,3 +167,144 @@
 .leaflet-bottom {
   z-index: 2;
 }
+
+/* Dark mode semantic palette (activated via html.dark) */
+html.dark {
+  --color-canvas: #0b1117;
+  --color-surface: #131b24;
+  --color-surface-muted: #1a2430;
+  --color-border-subtle: #24303e;
+  --color-border-strong: #334155;
+  --color-ink: #f1f5f9;
+  --color-ink-muted: #cbd5e1;
+  --color-ink-subtle: #94a3b8;
+  background-color: #0b1117;
+  color: #f1f5f9;
+}
+
+html.dark .bg-\[\#F3F5F7\],
+html.dark .bg-\[\#f3f5f7\] {
+  background-color: #0b1117 !important;
+}
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: #131b24 !important;
+}
+html.dark .bg-\[\#FAFBFC\],
+html.dark .bg-\[\#F8FAFC\] {
+  background-color: #1a2430 !important;
+}
+html.dark .bg-\[\#F0F2F4\],
+html.dark .bg-\[\#EEF1F4\],
+html.dark .bg-\[\#E5E9EE\] {
+  background-color: #1e2937 !important;
+}
+html.dark .bg-\[\#EAF3F1\],
+html.dark .bg-\[\#EAF3F1\]\/70,
+html.dark .bg-\[\#EAF3F1\]\/60 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+html.dark .bg-\[\#EFF6FF\] {
+  background-color: rgba(59, 130, 246, 0.14) !important;
+}
+html.dark .bg-\[\#FEFCE8\] {
+  background-color: rgba(234, 179, 8, 0.14) !important;
+}
+html.dark .bg-\[\#FEF2F2\] {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+}
+
+html.dark .border-\[\#E2E6EA\],
+html.dark .border-\[\#E2E6EA\]\/80,
+html.dark .border-\[\#F0F2F4\],
+html.dark .divide-\[\#F0F2F4\] > :not(:first-child) {
+  border-color: #24303e !important;
+}
+html.dark .border-\[\#CBD2D9\] {
+  border-color: #334155 !important;
+}
+html.dark .border-\[\#0F5C4D\]\/25,
+html.dark .border-\[\#0F5C4D\]\/20,
+html.dark .border-\[\#0F5C4D\]\/15 {
+  border-color: rgba(52, 211, 153, 0.3) !important;
+}
+
+html.dark .text-\[\#0F172A\] {
+  color: #f1f5f9 !important;
+}
+html.dark .text-\[\#334155\] {
+  color: #e2e8f0 !important;
+}
+html.dark .text-\[\#475569\] {
+  color: #cbd5e1 !important;
+}
+html.dark .text-\[\#64748B\] {
+  color: #94a3b8 !important;
+}
+html.dark .text-\[\#0F5C4D\] {
+  color: #34d399 !important;
+}
+html.dark .text-\[\#1E40AF\],
+html.dark .text-\[\#1D4ED8\] {
+  color: #93c5fd !important;
+}
+html.dark .text-\[\#854D0E\],
+html.dark .text-\[\#A16207\] {
+  color: #fde047 !important;
+}
+html.dark .text-\[\#991B1B\] {
+  color: #fca5a5 !important;
+}
+
+html.dark .hover\:bg-\[\#EEF1F4\]:hover,
+html.dark .hover\:bg-\[\#F8FAFC\]:hover,
+html.dark .hover\:bg-\[\#F0F2F4\]:hover {
+  background-color: #1e2937 !important;
+}
+html.dark .hover\:text-\[\#0F172A\]:hover {
+  color: #f8fafc !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0f161f;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b;
+}
+
+html.dark .leaflet-tile-pane {
+  filter: brightness(0.82) contrast(1.06) saturate(0.85);
+}
+html.dark .leaflet-popup-content-wrapper,
+html.dark .leaflet-popup-tip {
+  background-color: #131b24;
+  color: #f1f5f9;
+}
+html.dark .leaflet-popup-content div[style*="color: rgb(15, 23, 42)"],
+html.dark .leaflet-popup-content div[style*="color:#0F172A"] {
+  color: #f1f5f9 !important;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+html.dark .recharts-default-tooltip {
+  background-color: #131b24 !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+html.dark .recharts-cartesian-grid line {
+  stroke: #24303e !important;
+}
+html.dark .recharts-text {
+  fill: #94a3b8 !important;
+}
+
+

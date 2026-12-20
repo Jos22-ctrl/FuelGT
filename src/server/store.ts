@@ -130,7 +130,10 @@ interface LocalDatabaseState {
   audit_logs: AuditLog[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.fuelgt-local');
+const DATA_DIR =
+  process.env.VERCEL === '1'
+    ? path.join('/tmp', '.fuelgt-local')
+    : path.resolve(process.cwd(), '.fuelgt-local');
 const DATA_FILE = path.join(DATA_DIR, 'store.json');
 
 function createInitialState(): LocalDatabaseState {

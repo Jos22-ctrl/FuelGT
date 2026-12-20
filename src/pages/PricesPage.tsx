@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Fuel } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../components/BrandLogo.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { TrustBadge } from '../components/TrustBadge.tsx';
+import { usePreferences } from '../context/PreferencesContext.tsx';
 import { apiRequest, buildQueryString } from '../lib/api.ts';
 import {
   formatDateGt,
@@ -11,11 +13,13 @@ import {
   modalityLabel,
   officialPriceKindLabel,
 } from '../lib/format.ts';
+import { formatMemDelta, pickLatestMemReference } from '../lib/mem-reference.ts';
 import type {
   Brand,
   Municipality,
   OfficialPriceRecord,
   PaginatedResponse,
+  Station,
   StationPriceRecord,
 } from '../shared/types.ts';
 
@@ -32,12 +36,17 @@ const FUEL_CHIPS: Array<{ value: string; label: string }> = [
 ];
 
 export function PricesPage() {
+  const { preferences } = usePreferences();
   const [tab, setTab] = useState<'official' | 'stations'>('official');
   const [departmentId, setDepartmentId] = useState('all');
   const [municipalityId, setMunicipalityId] = useState('');
-  const [fuelCode, setFuelCode] = useState('');
+  const [fuelCode, setFuelCode] = useState(
+    preferences.defaultFuel === 'all' ? '' : preferences.defaultFuel
+  );
   const [brandId, setBrandId] = useState('');
-  const [modality, setModality] = useState('');
+  const [modality, setModality] = useState(
+    preferences.defaultModality === 'all' ? '' : preferences.defaultModality
+  );
   const [sort, setSort] = useState('date_desc');
   const [page, setPage] = useState(1);
 
@@ -79,6 +88,37 @@ export function PricesPage() {
       ),
     enabled: tab === 'stations',
   });
+
+  const memRefQuery = useQuery({
+    queryKey: ['mem-reference-jutiapa'],
+    queryFn: () =>
+      apiRequest<PaginatedResponse<OfficialPriceRecord>>(
+        '/prices/official?department_id=dep-22&page_size=20'
+      ),
+    enabled: tab === 'stations',
+  });
+
+  const verifiedStationsQuery = useQuery({
+    queryKey: ['stations-for-prices', municipalityId, brandId],
+    queryFn: () =>
+      apiRequest<PaginatedResponse<Station>>(
+        `/stations${buildQueryString({
+          department_id: 'dep-22',
+          municipality_id: municipalityId || undefined,
+          brand_id: brandId || undefined,
+          page_size: 100,
+        })}`
+      ),
+    enabled: tab === 'stations',
+  });
+
+  const memReference = useMemo(
+    () => pickLatestMemReference(memRefQuery.data?.items ?? []),
+    [memRefQuery.data?.items]
+  );
+  const hasMemReference =
+    preferences.showMemBaseline &&
+    Boolean(memReference.superior || memReference.regular || memReference.diesel);
 
   const jutiapaMunicipalities = (catalogs?.municipalities ?? []).filter(
     (m) => m.department_id === 'dep-22'
@@ -375,48 +415,221 @@ export function PricesPage() {
 
       {/* Contenido Estaciones Individuales */}
       {tab === 'stations' &&
-        (stationQuery.isLoading ? (
-          <div className="h-48 animate-pulse rounded-2xl border border-[#E2E6EA] bg-white" />
-        ) : !stationQuery.data?.items.length ? (
-          <EmptyState
-            icon={Fuel}
-            title="Aún no hay precios individuales de estaciones"
-            description="FuelGT no inventa gasolineras ni tarifas particulares. Aquí aparecerán observaciones verificadas por colaboradores o registradas desde Administración."
-            action={
-              <Link
-                to="/colaboradores"
-                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0F5C4D] px-5 text-xs font-semibold text-white hover:bg-[#0B463A]"
-              >
-                Enviar reporte verificado
-              </Link>
-            }
-          />
-        ) : (
+        (stationQuery.isLoading || verifiedStationsQuery.isLoading ? (
           <div className="space-y-3">
-            {stationQuery.data.items.map((row) => (
-              <article
-                key={row.id}
-                className="rounded-2xl border border-[#E2E6EA] bg-white p-4 flex items-center justify-between gap-3"
-              >
-                <div>
-                  <div className="text-sm font-bold text-[#0F172A]">{row.station_name}</div>
-                  <div className="text-xs text-[#64748B]">
-                    {row.brand_name} · {row.municipality_name} · {row.fuel_name}
-                  </div>
-                  <div className="mt-1 text-[11px] text-[#475569]">
-                    {formatDateGt(row.observed_at)} · {modalityLabel(row.service_modality)}
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="font-mono text-xl font-bold tabular-nums text-[#0F172A]">
-                    {formatGtq(row.price_gtq_gallon)}
-                  </div>
-                  <div className="mt-1">
-                    <TrustBadge label={row.trust_label} />
-                  </div>
-                </div>
-              </article>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-24 animate-pulse rounded-2xl border border-[#E2E6EA] bg-white" />
             ))}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* Banda de referencia oficial MEM para Jutiapa */}
+            {hasMemReference && (
+              <div className="rounded-2xl border border-[#0F5C4D]/25 bg-[#EAF3F1]/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-bold text-[#0F5C4D]">
+                      Referencia oficial MEM · Departamento de Jutiapa
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-[#475569]">
+                      Promedio departamental (servicio completo,{' '}
+                      {memReference.observed_at ? formatDateGt(memReference.observed_at) : 'vigente'}).
+                      Se muestra como referencia en estaciones que aún no tienen reporte individual verificado.
+                    </p>
+                  </div>
+                  {memReference.source_url && (
+                    <a
+                      href={memReference.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F5C4D] hover:underline"
+                    >
+                      Fuente MEM
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+                  <div className="rounded-xl border border-[#0F5C4D]/15 bg-white px-3 py-2.5 text-center">
+                    <div className="text-[10px] font-medium text-[#64748B]">Superior</div>
+                    <div className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0F172A] sm:text-lg">
+                      {formatGtq(memReference.superior?.price_gtq_gallon)}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#0F5C4D]/15 bg-white px-3 py-2.5 text-center">
+                    <div className="text-[10px] font-medium text-[#64748B]">Regular</div>
+                    <div className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0F172A] sm:text-lg">
+                      {formatGtq(memReference.regular?.price_gtq_gallon)}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#0F5C4D]/15 bg-white px-3 py-2.5 text-center">
+                    <div className="text-[10px] font-medium text-[#64748B]">Diésel</div>
+                    <div className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0F172A] sm:text-lg">
+                      {formatGtq(memReference.diesel?.price_gtq_gallon)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Reportes individuales verificados (si existen) */}
+            {stationQuery.data && stationQuery.data.items.length > 0 && (
+              <div className="space-y-2.5">
+                <h4 className="text-xs font-bold uppercase tracking-wide text-[#475569]">
+                  Reportes individuales verificados ({stationQuery.data.items.length})
+                </h4>
+                {stationQuery.data.items.map((row) => {
+                  const memBase =
+                    row.fuel_code === 'superior'
+                      ? memReference.superior?.price_gtq_gallon
+                      : row.fuel_code === 'regular'
+                        ? memReference.regular?.price_gtq_gallon
+                        : memReference.diesel?.price_gtq_gallon;
+                  const delta = formatMemDelta(row.price_gtq_gallon, memBase);
+                  return (
+                    <article
+                      key={row.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#E2E6EA] bg-white p-4"
+                    >
+                      <div>
+                        <div className="text-sm font-bold text-[#0F172A]">{row.station_name}</div>
+                        <div className="text-xs text-[#64748B]">
+                          {row.brand_name} · {row.municipality_name} · {row.fuel_name}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-[#475569]">
+                          <span>
+                            {formatDateGt(row.observed_at)} · {modalityLabel(row.service_modality)}
+                          </span>
+                          {delta && (
+                            <span className="font-semibold text-[#0F5C4D]">{delta}</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="font-mono text-xl font-bold tabular-nums text-[#0F172A]">
+                          {formatGtq(row.price_gtq_gallon)}
+                        </div>
+                        <div className="mt-1">
+                          <TrustBadge label={row.trust_label} />
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Estaciones verificadas de Jutiapa con precio de referencia MEM cuando no hay reporte propio */}
+            {(() => {
+              const verifiedStations = verifiedStationsQuery.data?.items ?? [];
+              const reportedStationIds = new Set(
+                (stationQuery.data?.items ?? []).map((r) => r.station_id)
+              );
+              const stationsWithMemBaseline = verifiedStations.filter(
+                (s) => !reportedStationIds.has(s.id)
+              );
+
+              if (stationsWithMemBaseline.length === 0 && !stationQuery.data?.items.length) {
+                return (
+                  <EmptyState
+                    icon={Fuel}
+                    title="Sin estaciones para este filtro"
+                    description="Prueba seleccionando otro municipio o marca para ver la referencia MEM aplicada."
+                  />
+                );
+              }
+
+              if (stationsWithMemBaseline.length === 0) return null;
+
+              const selectedFuelPrice =
+                fuelCode === 'superior'
+                  ? memReference.superior?.price_gtq_gallon
+                  : fuelCode === 'regular'
+                    ? memReference.regular?.price_gtq_gallon
+                    : fuelCode === 'diesel'
+                      ? memReference.diesel?.price_gtq_gallon
+                      : null;
+
+              return (
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wide text-[#475569]">
+                      Estaciones en Jutiapa basadas en referencia MEM ({stationsWithMemBaseline.length})
+                    </h4>
+                    <Link
+                      to="/colaboradores"
+                      className="text-xs font-semibold text-[#0F5C4D] hover:underline"
+                    >
+                      Reportar precio real →
+                    </Link>
+                  </div>
+
+                  {stationsWithMemBaseline.map((station) => {
+                    return (
+                      <article
+                        key={station.id}
+                        className="flex flex-col gap-3 rounded-2xl border border-[#E2E6EA] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="flex items-start gap-3">
+                          <BrandLogo brandId={station.brand_id} size={42} />
+                          <div>
+                            <div className="text-sm font-bold text-[#0F172A]">
+                              {station.commercial_name}
+                            </div>
+                            <div className="text-xs text-[#64748B]">
+                              {station.brand_name} · {station.municipality_name}
+                            </div>
+                            <div className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#0F5C4D]">
+                              <span className="rounded bg-[#EAF3F1] px-1.5 py-0.5">
+                                Ref. MEM Jutiapa
+                              </span>
+                              <span className="font-normal text-[#64748B]">
+                                sin reporte individual aún
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {hasMemReference && (
+                          selectedFuelPrice !== null && selectedFuelPrice !== undefined ? (
+                            <div className="text-left sm:text-right">
+                              <div className="font-mono text-xl font-bold tabular-nums text-[#0F172A]">
+                                {formatGtq(selectedFuelPrice)}
+                              </div>
+                              <div className="text-[10px] text-[#64748B]">
+                                por galón (ref. MEM)
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-3 gap-2 text-center sm:gap-3">
+                              <div className="rounded-lg bg-[#F8FAFC] px-2.5 py-1.5">
+                                <div className="text-[9px] font-medium text-[#64748B]">SUP</div>
+                                <div className="font-mono text-xs font-bold tabular-nums text-[#0F172A]">
+                                  {formatGtq(memReference.superior?.price_gtq_gallon)}
+                                </div>
+                              </div>
+                              <div className="rounded-lg bg-[#F8FAFC] px-2.5 py-1.5">
+                                <div className="text-[9px] font-medium text-[#64748B]">REG</div>
+                                <div className="font-mono text-xs font-bold tabular-nums text-[#0F172A]">
+                                  {formatGtq(memReference.regular?.price_gtq_gallon)}
+                                </div>
+                              </div>
+                              <div className="rounded-lg bg-[#F8FAFC] px-2.5 py-1.5">
+                                <div className="text-[9px] font-medium text-[#64748B]">DIÉ</div>
+                                <div className="font-mono text-xs font-bold tabular-nums text-[#0F172A]">
+                                  {formatGtq(memReference.diesel?.price_gtq_gallon)}
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
         ))}
     </div>

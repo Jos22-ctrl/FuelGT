@@ -99,53 +99,113 @@ function detectFormatFromFilename(fileName: string): ImportFormat | null {
   return null;
 }
 
-async function resolveAuthUser(req: Request): Promise<AuthUser | null> {
+type AuthResolution =
+  | { status: 'ok'; user: AuthUser }
+  | { status: 'unauthorized' }
+  | { status: 'unavailable'; message: string };
+
+async function resolveAuthUser(req: Request): Promise<AuthResolution> {
   const token = extractBearerToken(req);
-  if (!token) return null;
+  if (!token) return { status: 'unauthorized' };
 
   // 1. Si Supabase está configurado, validar el JWT contra Supabase Auth
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseAdminClient();
-    if (supabase) {
+    if (!supabase) {
+      return {
+        status: 'unavailable',
+        message: 'Supabase no está disponible en este momento en el servidor.',
+      };
+    }
+
+    try {
       const { data, error } = await supabase.auth.getUser(token);
-      if (!error && data.user) {
-        const [{ data: profile }, { data: rolesRows }] = await Promise.all([
-          supabase.from('profiles').select('*').eq('id', data.user.id).maybeSingle(),
-          supabase.from('user_roles').select('role').eq('user_id', data.user.id),
-        ]);
-        const roles = (rolesRows ?? []).map((r: { role: 'public' | 'collaborator' | 'admin' }) => r.role);
-        return {
+      if (error) {
+        const isTransient =
+          error.status === 0 || (typeof error.status === 'number' && error.status >= 500);
+        if (isTransient) {
+          return {
+            status: 'unavailable',
+            message: 'No se pudo validar tu sesión con Supabase temporalmente.',
+          };
+        }
+        return { status: 'unauthorized' };
+      }
+      if (!data.user) return { status: 'unauthorized' };
+
+      const [profileRes, rolesRes] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', data.user.id).maybeSingle(),
+        supabase.from('user_roles').select('role').eq('user_id', data.user.id),
+      ]);
+
+      const profile = profileRes.error ? null : profileRes.data;
+      const roles = rolesRes.error
+        ? []
+        : (rolesRes.data ?? []).map(
+            (r: { role: 'public' | 'collaborator' | 'admin' }) => r.role
+          );
+
+      return {
+        status: 'ok',
+        user: {
           id: data.user.id,
           email: data.user.email ?? '',
-          full_name: profile?.full_name ?? data.user.email ?? 'Usuario',
-          organization: profile?.organization ?? null,
+          full_name:
+            profile?.full_name ??
+            (typeof data.user.user_metadata?.full_name === 'string'
+              ? data.user.user_metadata.full_name
+              : data.user.email ?? 'Usuario'),
+          organization:
+            profile?.organization ??
+            (typeof data.user.user_metadata?.organization === 'string'
+              ? data.user.user_metadata.organization
+              : null),
           roles: roles.length > 0 ? roles : ['collaborator'],
           is_authorized_collaborator: Boolean(profile?.is_authorized_collaborator),
           department_id: profile?.department_id ?? null,
           created_at: profile?.created_at ?? data.user.created_at,
-        };
-      }
+        },
+      };
+    } catch {
+      return {
+        status: 'unavailable',
+        message: 'Error temporal de conexión al validar la sesión con Supabase.',
+      };
     }
-    return null;
   }
 
   // 2. Modo local (sin credenciales Supabase aún): validar token firmado HMAC
   const payload = verifySessionToken(token);
-  if (!payload) return null;
+  if (!payload) return { status: 'unauthorized' };
   const user = localStore.findUserById(payload.sub);
-  return user ? localStore.toPublicUser(user) : null;
+  return user
+    ? { status: 'ok', user: localStore.toPublicUser(user) }
+    : { status: 'unauthorized' };
 }
 
 async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const user = await resolveAuthUser(req);
-  if (!user) {
-    return res.status(401).json({
-      error: 'Debes iniciar sesión para realizar esta acción.',
-      code: 'UNAUTHORIZED',
+  try {
+    const result = await resolveAuthUser(req);
+    if (result.status === 'unavailable') {
+      return res.status(503).json({
+        error: result.message,
+        code: 'AUTH_SERVICE_UNAVAILABLE',
+      });
+    }
+    if (result.status !== 'ok') {
+      return res.status(401).json({
+        error: 'Debes iniciar sesión para realizar esta acción.',
+        code: 'UNAUTHORIZED',
+      });
+    }
+    req.authUser = result.user;
+    return next();
+  } catch {
+    return res.status(503).json({
+      error: 'Error temporal al verificar la sesión. Intenta de nuevo.',
+      code: 'AUTH_ERROR',
     });
   }
-  req.authUser = user;
-  return next();
 }
 
 function requireAuthorizedCollaborator(
@@ -186,15 +246,25 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
 
 export function createFuelGtApp() {
   const app = express();
+  // Confiar en proxy inverso (Vercel / Cloud Run) para IP real en rate-limiting
   app.set('trust proxy', 1);
 
   // CORS estricto: nunca usar wildcard en rutas autenticadas
-  const allowedOrigin = process.env.APP_URL?.trim();
+  const allowedOrigins = new Set(
+    [
+      process.env.APP_URL?.trim(),
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.trim()}` : undefined,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
+        : undefined,
+    ].filter((v): v is string => Boolean(v))
+  );
+
   app.use(
     cors({
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
-        if (allowedOrigin && origin === allowedOrigin) return callback(null, true);
+        if (allowedOrigins.has(origin)) return callback(null, true);
         if (/^http:\/\/localhost:\d+$/.test(origin) || /^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) {
           return callback(null, true);
         }
@@ -338,16 +408,79 @@ export function createFuelGtApp() {
     }
   });
 
-  api.post('/auth/register', authLimiter, (req, res) => {
-    if (isSupabaseConfigured()) {
-      return res.status(400).json({
-        error: 'Usa Supabase Auth desde el cliente para registrar usuarios.',
-        code: 'USE_SUPABASE_AUTH',
-      });
-    }
+  api.post('/auth/register', authLimiter, async (req, res) => {
     const parsed = authRegisterSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: formatZodError(parsed.error), code: 'VALIDATION_ERROR' });
+    }
+
+    // Con Supabase activo: crear usuario auto-confirmado (sin requerir confirmación de correo por ahora)
+    if (isSupabaseConfigured()) {
+      const supabase = getSupabaseAdminClient();
+      if (!supabase) {
+        return res.status(503).json({
+          error: 'Supabase no está disponible en el servidor.',
+          code: 'SUPABASE_UNAVAILABLE',
+        });
+      }
+
+      try {
+        const { data, error } = await supabase.auth.admin.createUser({
+          email: parsed.data.email.trim().toLowerCase(),
+          password: parsed.data.password,
+          email_confirm: true,
+          user_metadata: {
+            full_name: parsed.data.full_name.trim(),
+            organization: parsed.data.organization?.trim() || null,
+          },
+        });
+
+        if (error || !data.user) {
+          const msg = error?.message || 'No se pudo registrar la cuenta.';
+          const isDuplicate = /already|exists|registered/i.test(msg);
+          return res.status(isDuplicate ? 409 : 400).json({
+            error: isDuplicate
+              ? 'Ya existe una cuenta registrada con este correo electrónico.'
+              : msg,
+            code: isDuplicate ? 'EMAIL_EXISTS' : 'REGISTER_ERROR',
+          });
+        }
+
+        // Asegurar perfil básico y rol collaborator (nunca admin ni pre-autorizado para reportes)
+        await supabase.from('profiles').upsert(
+          {
+            id: data.user.id,
+            full_name: parsed.data.full_name.trim(),
+            organization: parsed.data.organization?.trim() || null,
+            is_authorized_collaborator: false,
+          },
+          { onConflict: 'id' }
+        );
+        await supabase.from('user_roles').upsert(
+          { user_id: data.user.id, role: 'collaborator' },
+          { onConflict: 'user_id,role', ignoreDuplicates: true }
+        );
+
+        return res.status(201).json({
+          mode: 'supabase',
+          email_confirmed: true,
+          user: {
+            id: data.user.id,
+            email: data.user.email ?? parsed.data.email.trim().toLowerCase(),
+            full_name: parsed.data.full_name.trim(),
+            organization: parsed.data.organization?.trim() || null,
+            roles: ['collaborator'],
+            is_authorized_collaborator: false,
+            department_id: null,
+            created_at: data.user.created_at,
+          },
+        });
+      } catch {
+        return res.status(503).json({
+          error: 'No se pudo completar el registro con Supabase temporalmente. Intenta de nuevo.',
+          code: 'SUPABASE_REGISTER_ERROR',
+        });
+      }
     }
 
     try {
@@ -642,6 +775,44 @@ export function createFuelGtApp() {
     const history = localStore.getStationPrices({ station_id: station.id });
     res.setHeader('Cache-Control', 'public, max-age=60');
     res.json({ station, history });
+  });
+
+  api.post('/stations', reportLimiter, requireAuth, (req: AuthenticatedRequest, res) => {
+    const parsed = createStationSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: formatZodError(parsed.error), code: 'VALIDATION_ERROR' });
+    }
+
+    const isAdmin = req.authUser!.roles.includes('admin');
+    const hasCoords = parsed.data.latitude != null && parsed.data.longitude != null;
+
+    const sourceNotes = parsed.data.source_notes
+      ? parsed.data.source_notes
+      : isAdmin
+        ? 'Registrada por administración'
+        : `Registrada por ${req.authUser!.email} (pendiente de verificación)`;
+
+    const station = localStore.createStation({
+      ...parsed.data,
+      coordinates_verified: isAdmin ? Boolean(parsed.data.coordinates_verified && hasCoords) : hasCoords,
+      source_notes: sourceNotes,
+    });
+
+    localStore.appendAuditLog({
+      actor_id: req.authUser!.id,
+      actor_email: req.authUser!.email,
+      action: isAdmin ? 'station_created' : 'station_created_user',
+      entity_type: 'stations',
+      entity_id: station.id,
+      metadata: {
+        commercial_name: station.commercial_name,
+        brand_id: station.brand_id,
+        municipality_id: station.municipality_id,
+        has_coordinates: hasCoords,
+      },
+    });
+
+    return res.status(201).json({ station });
   });
 
   // ---------------------------------------------------------------------------

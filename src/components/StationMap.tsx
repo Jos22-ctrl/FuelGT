@@ -3,22 +3,37 @@ import { useEffect, useRef } from 'react';
 import { JUTIAPA_MAP_CENTER } from '../shared/catalogs.ts';
 import { BRAND_MAP_COLORS } from '../shared/verified-stations.ts';
 import type { Station } from '../shared/types.ts';
-import { formatGtq } from '../lib/format.ts';
+import { formatDateGt, formatGtq } from '../lib/format.ts';
+import type { GeoPosition } from '../lib/geo.ts';
+import type { MemDepartmentReference } from '../lib/mem-reference.ts';
+import { BrandLogo, getBrandPinHtml } from './BrandLogo.tsx';
 
 interface StationMapProps {
   stations: Station[];
   selectedStationId?: string | null;
   onSelectStation?: (station: Station) => void;
+  userLocation?: GeoPosition | null;
+  focusUserLocationKey?: number;
+  memReference?: MemDepartmentReference | null;
 }
 
 /**
  * Mapa interactivo gratuito (Leaflet + OpenStreetMap) con marcadores
- * diferenciados por color e inicial de marca (Shell, Texaco, Uno, Puma, etc.).
+ * diferenciados por color e inicial de marca (Shell, Texaco, Uno, Puma, etc.)
+ * y marcador opcional de la ubicación GPS del usuario.
  */
-export function StationMap({ stations, selectedStationId, onSelectStation }: StationMapProps) {
+export function StationMap({
+  stations,
+  selectedStationId,
+  onSelectStation,
+  userLocation = null,
+  focusUserLocationKey = 0,
+  memReference = null,
+}: StationMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const userLayerRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -35,14 +50,52 @@ export function StationMap({ stations, selectedStationId, onSelectStation }: Sta
     }).addTo(map);
 
     layerRef.current = L.layerGroup().addTo(map);
+    userLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
     return () => {
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
+      userLayerRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const userLayer = userLayerRef.current;
+    if (!map || !userLayer) return;
+
+    userLayer.clearLayers();
+    if (!userLocation) return;
+
+    const pos: [number, number] = [userLocation.latitude, userLocation.longitude];
+    L.circle(pos, {
+      radius: Math.max(userLocation.accuracy, 25),
+      color: '#2563EB',
+      weight: 1.5,
+      fillColor: '#3B82F6',
+      fillOpacity: 0.12,
+      interactive: false,
+    }).addTo(userLayer);
+
+    L.circleMarker(pos, {
+      radius: 7,
+      fillColor: '#2563EB',
+      color: '#FFFFFF',
+      weight: 2.5,
+      opacity: 1,
+      fillOpacity: 1,
+    })
+      .bindPopup('Tu ubicación actual')
+      .addTo(userLayer);
+  }, [userLocation]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !userLocation || focusUserLocationKey === 0) return;
+    map.setView([userLocation.latitude, userLocation.longitude], 14, { animate: true });
+  }, [focusUserLocationKey, userLocation]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -56,7 +109,9 @@ export function StationMap({ stations, selectedStationId, onSelectStation }: Sta
     );
 
     if (mappable.length === 0) {
-      map.setView(JUTIAPA_MAP_CENTER, 11);
+      if (!userLocation) {
+        map.setView(JUTIAPA_MAP_CENTER, 11);
+      }
       return;
     }
 
@@ -72,28 +127,13 @@ export function StationMap({ stations, selectedStationId, onSelectStation }: Sta
         label: station.brand_name ?? 'Estación',
       };
 
-      const size = isSelected ? 34 : 28;
+      const size = isSelected ? 40 : 34;
       const icon = L.divIcon({
         className: 'fuelgt-brand-pin',
         iconSize: [size, size],
         iconAnchor: [size / 2, size / 2],
         popupAnchor: [0, -size / 2],
-        html: `<div style="
-          width:${size}px;
-          height:${size}px;
-          border-radius:9999px;
-          background:${brandStyle.color};
-          color:#ffffff;
-          border:${isSelected ? '3px' : '2px'} solid #ffffff;
-          box-shadow:0 2px 8px rgba(15,23,42,0.32);
-          display:flex;
-          align-items:center;
-          justify-content:center;
-          font-family:'Plus Jakarta Sans',sans-serif;
-          font-weight:800;
-          font-size:${isSelected ? '13px' : '11px'};
-          letter-spacing:-0.02em;
-        ">${brandStyle.short}</div>`,
+        html: getBrandPinHtml(station.brand_id, size, isSelected),
       });
 
       const marker = L.marker(pos, { icon, title: station.commercial_name });
@@ -141,6 +181,30 @@ export function StationMap({ stations, selectedStationId, onSelectStation }: Sta
         priceEl.style.fontFamily = 'IBM Plex Mono, monospace';
         priceEl.style.color = '#0F172A';
         priceEl.textContent = `S: ${formatGtq(station.latest_prices?.superior?.price_gtq_gallon)} · R: ${formatGtq(station.latest_prices?.regular?.price_gtq_gallon)} · D: ${formatGtq(station.latest_prices?.diesel?.price_gtq_gallon)}`;
+      } else if (memReference && (memReference.superior || memReference.regular || memReference.diesel)) {
+        const refLabel = document.createElement('div');
+        refLabel.style.fontSize = '10px';
+        refLabel.style.fontWeight = '700';
+        refLabel.style.color = '#0F5C4D';
+        refLabel.style.marginBottom = '2px';
+        refLabel.textContent = memReference.observed_at
+          ? `Ref. MEM Jutiapa (${formatDateGt(memReference.observed_at)})`
+          : 'Ref. MEM Jutiapa';
+        priceEl.appendChild(refLabel);
+
+        const refPrices = document.createElement('div');
+        refPrices.style.fontFamily = 'IBM Plex Mono, monospace';
+        refPrices.style.fontWeight = '600';
+        refPrices.style.color = '#0F172A';
+        refPrices.textContent = `S: ${formatGtq(memReference.superior?.price_gtq_gallon)} · R: ${formatGtq(memReference.regular?.price_gtq_gallon)} · D: ${formatGtq(memReference.diesel?.price_gtq_gallon)}`;
+        priceEl.appendChild(refPrices);
+
+        const refNote = document.createElement('div');
+        refNote.style.fontSize = '10px';
+        refNote.style.color = '#64748B';
+        refNote.style.marginTop = '2px';
+        refNote.textContent = 'Promedio departamental · sin reporte individual aún';
+        priceEl.appendChild(refNote);
       } else {
         priceEl.style.color = '#64748B';
         priceEl.textContent = 'Sin precio individual reportado aún';
@@ -164,12 +228,16 @@ export function StationMap({ stations, selectedStationId, onSelectStation }: Sta
       marker.addTo(layer);
     }
 
+    if (userLocation && focusUserLocationKey > 0) {
+      return;
+    }
+
     if (bounds.length === 1) {
       map.setView(bounds[0], 15);
     } else if (bounds.length > 1) {
       map.fitBounds(L.latLngBounds(bounds), { padding: [32, 32], maxZoom: 14 });
     }
-  }, [stations, selectedStationId, onSelectStation]);
+  }, [stations, selectedStationId, onSelectStation, userLocation, focusUserLocationKey, memReference]);
 
   const activeLegendBrands = Object.entries(BRAND_MAP_COLORS).filter(([brandId]) =>
     stations.some((s) => s.brand_id === brandId && s.coordinates_verified)
@@ -182,16 +250,19 @@ export function StationMap({ stations, selectedStationId, onSelectStation }: Sta
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           {activeLegendBrands.map(([id, b]) => (
             <span key={id} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span
-                className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold text-white"
-                style={{ backgroundColor: b.color }}
-                aria-hidden="true"
-              >
-                {b.short}
-              </span>
+              <BrandLogo brandId={id} size={18} />
               <span className="font-medium text-[#334155]">{b.label}</span>
             </span>
           ))}
+          {userLocation && (
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span
+                className="inline-block h-3 w-3 rounded-full border-2 border-white bg-[#2563EB] shadow-xs"
+                aria-hidden="true"
+              />
+              <span className="font-medium text-[#1E40AF]">Tu ubicación</span>
+            </span>
+          )}
         </div>
         <span className="font-mono text-[11px] text-[#64748B]">
           {stations.filter((s) => s.coordinates_verified).length} ubicación(es) verificada(s)

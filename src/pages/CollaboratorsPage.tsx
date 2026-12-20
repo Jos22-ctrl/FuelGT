@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Send, ShieldAlert, UserCheck } from 'lucide-react';
+import { CheckCircle2, Database, KeyRound, Send, ShieldAlert, UserCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -24,15 +24,23 @@ interface CatalogsResponse {
 }
 
 export function CollaboratorsPage() {
-  const { user, isAuthorizedCollaborator, login, register } = useAuth();
+  const {
+    user,
+    isAuthorizedCollaborator,
+    isSupabaseAuthActive,
+    login,
+    register,
+    resetPassword,
+  } = useAuth();
   const qc = useQueryClient();
 
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'reset'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [organization, setOrganization] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authSuccess, setAuthSuccess] = useState<string | null>(null);
   const [authPending, setAuthPending] = useState(false);
 
   // Formulario de reporte
@@ -104,14 +112,21 @@ export function CollaboratorsPage() {
   async function handleAuthSubmit(e: FormEvent) {
     e.preventDefault();
     setAuthError(null);
+    setAuthSuccess(null);
     setAuthPending(true);
     try {
       if (authMode === 'login') {
         await login(email, password);
-      } else {
+        setPassword('');
+      } else if (authMode === 'register') {
         await register({ email, password, full_name: fullName, organization });
+        setPassword('');
+      } else {
+        await resetPassword(email);
+        setAuthSuccess(
+          'Te enviamos un enlace de recuperación a tu correo electrónico para restablecer tu contraseña.'
+        );
       }
-      setPassword('');
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Error de autenticación.');
     } finally {
@@ -125,25 +140,54 @@ export function CollaboratorsPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-md space-y-6">
+      <div className="mx-auto max-w-md space-y-4">
         <div className="text-center">
           <h2 className="font-display text-2xl font-bold text-[#0F172A]">
             Portal de colaboradores
           </h2>
           <p className="mt-1 text-xs text-[#64748B]">
-            Inicia sesión o regístrate para enviar observaciones de precios verificables en Jutiapa.
+            Inicia sesión o regístrate para agregar estaciones y enviar reportes de precios verificables en Jutiapa.
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#E2E6EA] bg-white p-6">
-          <div className="mb-5 grid grid-cols-2 rounded-md bg-[#F0F2F4] p-1">
+        {/* Estado real de conexión Supabase Auth */}
+        <div
+          className={`flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs ${
+            isSupabaseAuthActive
+              ? 'border-[#0F5C4D]/25 bg-[#EAF3F1] text-[#0F5C4D]'
+              : 'border-[#E2E6EA] bg-[#FAFBFC] text-[#475569]'
+          }`}
+        >
+          <Database className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="leading-relaxed">
+            {isSupabaseAuthActive ? (
+              <span>
+                <strong>Supabase Auth conectado.</strong> Tu sesión y recuperación de contraseña
+                operan directamente con tu proyecto Supabase.
+              </span>
+            ) : (
+              <span>
+                <strong>Modo local activo.</strong> Para habilitar Supabase Auth en producción,
+                configura{' '}
+                <code className="font-mono text-[11px] text-[#0F172A]">VITE_SUPABASE_URL</code>,{' '}
+                <code className="font-mono text-[11px] text-[#0F172A]">VITE_SUPABASE_ANON_KEY</code>,{' '}
+                <code className="font-mono text-[11px] text-[#0F172A]">SUPABASE_URL</code> y{' '}
+                <code className="font-mono text-[11px] text-[#0F172A]">SUPABASE_SERVICE_ROLE_KEY</code>.
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E2E6EA] bg-white p-5 sm:p-6">
+          <div className="mb-5 grid grid-cols-2 rounded-xl bg-[#F0F2F4] p-1">
             <button
               type="button"
               onClick={() => {
                 setAuthMode('login');
                 setAuthError(null);
+                setAuthSuccess(null);
               }}
-              className={`rounded py-1.5 text-xs font-medium ${
+              className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
                 authMode === 'login' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569]'
               }`}
             >
@@ -154,8 +198,9 @@ export function CollaboratorsPage() {
               onClick={() => {
                 setAuthMode('register');
                 setAuthError(null);
+                setAuthSuccess(null);
               }}
-              className={`rounded py-1.5 text-xs font-medium ${
+              className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
                 authMode === 'register' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569]'
               }`}
             >
@@ -167,73 +212,122 @@ export function CollaboratorsPage() {
             {authMode === 'register' && (
               <>
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#334155]">Nombre completo</span>
+                  <span className="text-xs font-semibold text-[#334155]">Nombre completo</span>
                   <input
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="h-9 w-full rounded-md border border-[#CBD2D9] px-3 text-xs focus:border-[#0F5C4D] focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-[#CBD2D9] px-3 text-sm focus:border-[#0F5C4D] focus:outline-none sm:h-10 sm:text-xs"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#334155]">
+                  <span className="text-xs font-semibold text-[#334155]">
                     Organización o comunidad (opcional)
                   </span>
                   <input
                     value={organization}
                     onChange={(e) => setOrganization(e.target.value)}
-                    className="h-9 w-full rounded-md border border-[#CBD2D9] px-3 text-xs focus:border-[#0F5C4D] focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-[#CBD2D9] px-3 text-sm focus:border-[#0F5C4D] focus:outline-none sm:h-10 sm:text-xs"
                   />
                 </label>
               </>
             )}
 
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#334155]">Correo electrónico</span>
+              <span className="text-xs font-semibold text-[#334155]">Correo electrónico</span>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-9 w-full rounded-md border border-[#CBD2D9] px-3 text-xs focus:border-[#0F5C4D] focus:outline-none"
+                placeholder="nombre@correo.com"
+                className="h-11 w-full rounded-xl border border-[#CBD2D9] px-3 text-sm focus:border-[#0F5C4D] focus:outline-none sm:h-10 sm:text-xs"
               />
             </label>
 
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#334155]">Contraseña</span>
-              <input
-                type="password"
-                required
-                minLength={authMode === 'register' ? 8 : 1}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="h-9 w-full rounded-md border border-[#CBD2D9] px-3 text-xs focus:border-[#0F5C4D] focus:outline-none"
-              />
-            </label>
+            {authMode !== 'reset' && (
+              <label className="block space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#334155]">Contraseña</span>
+                  {authMode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('reset');
+                        setAuthError(null);
+                        setAuthSuccess(null);
+                      }}
+                      className="text-[11px] font-medium text-[#0F5C4D] hover:underline"
+                    >
+                      ¿Olvidaste tu contraseña?
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="password"
+                  required
+                  minLength={authMode === 'register' ? 8 : 1}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-[#CBD2D9] px-3 text-sm focus:border-[#0F5C4D] focus:outline-none sm:h-10 sm:text-xs"
+                />
+              </label>
+            )}
+
+            {authMode === 'reset' && (
+              <p className="flex items-start gap-2 rounded-xl bg-[#F8FAFC] px-3 py-2.5 text-[11px] text-[#475569]">
+                <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F5C4D]" aria-hidden="true" />
+                Ingresa tu correo registrado para recibir un enlace de recuperación de Supabase Auth.
+              </p>
+            )}
 
             {authError && (
-              <div className="rounded-md border border-[#991B1B]/25 bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+              <div className="rounded-xl border border-[#991B1B]/25 bg-[#FEF2F2] px-3 py-2.5 text-xs text-[#991B1B]">
                 {authError}
+              </div>
+            )}
+
+            {authSuccess && (
+              <div className="flex items-start gap-2 rounded-xl border border-[#0F5C4D]/25 bg-[#EAF3F1] px-3 py-2.5 text-xs text-[#0F5C4D]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{authSuccess}</span>
               </div>
             )}
 
             <button
               type="submit"
               disabled={authPending}
-              className="w-full rounded-md bg-[#0F5C4D] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B463A] disabled:opacity-60"
+              className="min-h-[44px] w-full rounded-xl bg-[#0F5C4D] px-4 text-xs font-semibold text-white hover:bg-[#0B463A] disabled:opacity-60"
             >
               {authPending
                 ? 'Procesando...'
                 : authMode === 'login'
                   ? 'Entrar al portal'
-                  : 'Crear cuenta de colaborador'}
+                  : authMode === 'register'
+                    ? 'Crear cuenta de colaborador'
+                    : 'Enviar enlace de recuperación'}
             </button>
+
+            {authMode === 'reset' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('login');
+                  setAuthError(null);
+                  setAuthSuccess(null);
+                }}
+                className="w-full py-1 text-xs font-medium text-[#475569] hover:text-[#0F172A]"
+              >
+                ← Volver a iniciar sesión
+              </button>
+            )}
           </form>
 
           {authMode === 'register' && (
             <p className="mt-4 text-[11px] leading-relaxed text-[#64748B]">
-              Por seguridad e integridad de los precios, toda nueva cuenta requiere autorización de
-              un administrador antes de enviar reportes.
+              Tu cuenta se activa al instante (sin confirmación por correo por ahora) y podrás
+              agregar nuevas estaciones al mapa de inmediato. Para enviar reportes de precios, un
+              administrador deberá autorizar tu cuenta.
             </p>
           )}
         </div>

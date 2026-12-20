@@ -1,18 +1,23 @@
 import {
   BarChart3,
+  ChevronRight,
   Clock,
   Fuel,
   Home,
   LogOut,
   MapPin,
+  Moon,
   MoreHorizontal,
+  Settings,
   Shield,
+  Sun,
   Users,
   X,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
+import { usePreferences } from '../context/PreferencesContext.tsx';
 
 const DESKTOP_NAV_ITEMS = [
   { to: '/', label: 'Inicio', Icon: Home, exact: true },
@@ -22,6 +27,7 @@ const DESKTOP_NAV_ITEMS = [
   { to: '/historial', label: 'Historial', Icon: Clock, exact: false },
   { to: '/colaboradores', label: 'Colaboradores', Icon: Users, exact: false },
   { to: '/admin', label: 'Administración', Icon: Shield, exact: false },
+  { to: '/configuracion', label: 'Configuración', Icon: Settings, exact: false },
 ];
 
 const MOBILE_PRIMARY_TABS = [
@@ -39,14 +45,16 @@ const ROUTE_TITLES: Record<string, string> = {
   '/historial': 'Historial',
   '/colaboradores': 'Colaboradores',
   '/admin': 'Administración',
+  '/configuracion': 'Configuración',
 };
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, status, isAdmin, logout } = useAuth();
+  const { resolvedTheme, toggleDarkMode } = usePreferences();
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const location = useLocation();
   const currentTitle = ROUTE_TITLES[location.pathname] ?? 'FuelGT';
-  const isMoreRouteActive = ['/historial', '/colaboradores', '/admin'].includes(
+  const isMoreRouteActive = ['/historial', '/colaboradores', '/admin', '/configuracion'].includes(
     location.pathname
   );
 
@@ -123,39 +131,54 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main Content Area */}
       <div className="flex min-h-screen flex-1 flex-col lg:pl-60">
-        {/* Mobile & Desktop Top App Bar (compacta 56px en móvil) */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[#E2E6EA]/80 bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:h-16 lg:px-8">
-          <div className="flex items-center gap-2 min-w-0">
-            <Link
-              to="/"
-              className="font-display text-lg font-extrabold tracking-tight text-[#0F172A] whitespace-nowrap lg:hidden"
-            >
-              Fuel<span className="text-[#0F5C4D]">GT</span>
-            </Link>
-            {location.pathname !== '/' && (
-              <span className="text-[#CBD2D9] lg:hidden" aria-hidden="true">/</span>
-            )}
-            <h1
-              className={`truncate font-display text-sm font-semibold text-[#0F172A] sm:text-base ${
-                location.pathname === '/' ? 'hidden lg:block' : 'block'
-              }`}
-            >
-              {location.pathname === '/' ? 'Resumen de precios' : currentTitle}
-            </h1>
-          </div>
+        {/* iOS-style Translucent Navigation Bar (respeta notch / Dynamic Island) */}
+        <header className="sticky top-0 z-30 border-b border-[#E2E6EA]/70 ios-glass pt-safe lg:border-[#E2E6EA]/80">
+          <div className="flex h-14 items-center justify-between gap-4 px-4 sm:px-6 lg:h-16 lg:px-8">
+            <div className="flex items-center gap-2 min-w-0">
+              <Link
+                to="/"
+                className="font-display text-[19px] font-extrabold tracking-tight text-[#0F172A] whitespace-nowrap lg:hidden"
+              >
+                Fuel<span className="text-[#0F5C4D]">GT</span>
+              </Link>
+              {location.pathname !== '/' && (
+                <span className="text-[#CBD2D9] lg:hidden" aria-hidden="true">/</span>
+              )}
+              <h1
+                className={`truncate font-display text-[15px] font-semibold text-[#0F172A] sm:text-base ${
+                  location.pathname === '/' ? 'hidden lg:block' : 'block'
+                }`}
+              >
+                {location.pathname === '/' ? 'Resumen de precios' : currentTitle}
+              </h1>
+            </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <Link
-              to="/colaboradores"
-              className="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0F5C4D] px-3.5 text-xs font-semibold text-white active:scale-[0.98] hover:bg-[#0B463A] transition-all whitespace-nowrap shrink-0"
-            >
-              {user ? 'Reportar' : 'Entrar'}
-            </Link>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={toggleDarkMode}
+                aria-label={resolvedTheme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
+                title={resolvedTheme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E2E6EA]/80 bg-white/70 text-[#475569] active:scale-95 transition-transform"
+              >
+                {resolvedTheme === 'dark' ? (
+                  <Sun className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Moon className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+              <Link
+                to="/colaboradores"
+                className="inline-flex min-h-[38px] items-center justify-center rounded-full bg-[#0F5C4D] px-4 text-xs font-semibold text-white active:scale-95 hover:bg-[#0B463A] transition-all whitespace-nowrap shrink-0"
+              >
+                {user ? 'Reportar' : 'Entrar'}
+              </Link>
+            </div>
           </div>
         </header>
 
-        {/* Main Viewport — padding bottom extra en móvil para librar la barra inferior */}
-        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-4 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
+        {/* Main Viewport — padding bottom seguro para Home Indicator + Tab Bar en iPhone */}
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-4 pb-tabbar-safe sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
           {children}
         </main>
 
@@ -165,39 +188,50 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span>
               FuelGT · Referencias públicas del Ministerio de Energía y Minas (MEM — DGH).
             </span>
-            <span>
-              {status && !status.supabase_configured
-                ? 'Modo local activo · Configura Supabase para persistencia en PostgreSQL'
-                : 'GTQ / galón · America/Guatemala'}
-            </span>
+            <div className="flex items-center gap-4">
+              <Link to="/configuracion#terminos" className="hover:text-[#0F5C4D] hover:underline">
+                Términos y condiciones
+              </Link>
+              <span>
+                {status && !status.supabase_configured
+                  ? 'Modo local activo'
+                  : 'GTQ / galón · America/Guatemala'}
+              </span>
+            </div>
           </div>
         </footer>
       </div>
 
-      {/* Mobile Fixed Bottom Tab Bar (Thumb-zone ergonomic, 64px) */}
+      {/* iOS Translucent Bottom Tab Bar (Thumb-zone + Home Indicator safe area) */}
       <nav
         aria-label="Navegación móvil"
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E2E6EA] bg-white/95 backdrop-blur-md pb-safe lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E2E6EA]/75 ios-glass pb-safe lg:hidden"
       >
-        <div className="grid h-16 grid-cols-5 items-center">
+        <div className="grid h-[58px] grid-cols-5 items-center px-1">
           {MOBILE_PRIMARY_TABS.map(({ to, label, Icon, exact }) => (
             <NavLink
               key={to}
               to={to}
               end={exact}
               className={({ isActive }) =>
-                `flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
+                `flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-medium active:scale-95 transition-all ${
                   isActive ? 'text-[#0F5C4D]' : 'text-[#64748B]'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon
-                    className={`h-5 w-5 transition-transform ${isActive ? 'scale-105' : ''}`}
-                    strokeWidth={isActive ? 2.4 : 1.9}
-                    aria-hidden="true"
-                  />
+                  <span
+                    className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                      isActive ? 'bg-[#EAF3F1]' : 'bg-transparent'
+                    }`}
+                  >
+                    <Icon
+                      className="h-[19px] w-[19px]"
+                      strokeWidth={isActive ? 2.4 : 1.9}
+                      aria-hidden="true"
+                    />
+                  </span>
                   <span className={isActive ? 'font-semibold' : ''}>{label}</span>
                 </>
               )}
@@ -208,25 +242,31 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setMoreSheetOpen(true)}
             aria-label="Más secciones"
-            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-medium active:scale-95 transition-all ${
               isMoreRouteActive || moreSheetOpen ? 'text-[#0F5C4D]' : 'text-[#64748B]'
             }`}
           >
-            <MoreHorizontal
-              className="h-5 w-5"
-              strokeWidth={isMoreRouteActive ? 2.4 : 1.9}
-              aria-hidden="true"
-            />
+            <span
+              className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                isMoreRouteActive || moreSheetOpen ? 'bg-[#EAF3F1]' : 'bg-transparent'
+              }`}
+            >
+              <MoreHorizontal
+                className="h-[19px] w-[19px]"
+                strokeWidth={isMoreRouteActive ? 2.4 : 1.9}
+                aria-hidden="true"
+              />
+            </span>
             <span className={isMoreRouteActive ? 'font-semibold' : ''}>Más</span>
           </button>
         </div>
       </nav>
 
-      {/* Mobile Bottom Sheet Drawer ("Más") */}
+      {/* iOS Bottom Sheet Drawer ("Más") */}
       {moreSheetOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+            className="ios-backdrop-in fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]"
             onClick={() => setMoreSheetOpen(false)}
             aria-hidden="true"
           />
@@ -234,7 +274,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Menú adicional FuelGT"
-            className="fixed bottom-0 left-0 right-0 rounded-t-3xl bg-white px-5 pt-2 pb-safe shadow-2xl"
+            className="ios-sheet-up fixed bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto overscroll-contain rounded-t-[28px] bg-[#F3F5F7] px-4 pt-2.5 pb-safe shadow-2xl"
           >
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#CBD2D9]" aria-hidden="true" />
             <div className="mb-3 flex items-center justify-between">
@@ -249,7 +289,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
 
-            <div className="space-y-1.5 pb-4">
+            <div className="overflow-hidden rounded-2xl border border-[#E2E6EA] bg-white divide-y divide-[#F0F2F4]">
               {[
                 {
                   to: '/historial',
@@ -269,23 +309,32 @@ export function AppShell({ children }: { children: ReactNode }) {
                   sub: 'Importar PDF/Excel/CSV del MEM y revisar reportes',
                   Icon: Shield,
                 },
+                {
+                  to: '/configuracion',
+                  label: 'Configuración y términos',
+                  sub: 'Modo oscuro, cuenta, preferencias y aviso de precios',
+                  Icon: Settings,
+                },
               ].map(({ to, label, sub, Icon }) => (
                 <Link
                   key={to}
                   to={to}
                   onClick={() => setMoreSheetOpen(false)}
-                  className="flex min-h-[60px] items-center gap-3.5 rounded-2xl border border-[#E2E6EA] bg-[#FAFBFC] px-4 py-3 active:bg-[#EAF3F1] transition-colors"
+                  className="flex min-h-[60px] items-center gap-3.5 px-4 py-3 active:bg-[#EAF3F1] transition-colors"
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EAF3F1] text-[#0F5C4D]">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF3F1] text-[#0F5C4D]">
+                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-[#0F172A]">{label}</div>
-                    <div className="truncate text-xs text-[#64748B]">{sub}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14px] font-semibold text-[#0F172A]">{label}</div>
+                    <div className="truncate text-[11px] text-[#64748B]">{sub}</div>
                   </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#94A3B8]" aria-hidden="true" />
                 </Link>
               ))}
+            </div>
 
+            <div className="pb-3 pt-3">
               {user && (
                 <button
                   type="button"
@@ -293,7 +342,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     logout();
                     setMoreSheetOpen(false);
                   }}
-                  className="mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#CBD2D9] text-xs font-semibold text-[#334155]"
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#CBD2D9] bg-white text-xs font-semibold text-[#334155] active:scale-[0.98]"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                   Cerrar sesión ({user.full_name})

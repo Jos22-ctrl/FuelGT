@@ -131,10 +131,19 @@ export const VERIFIED_JUTIAPA_STATIONS: VerifiedStationSeed[] = [
 ];
 
 export const BRAND_MAP_COLORS: Record<string, { color: string; short: string; label: string }> = {
-  'brand-shell': { color: '#D97706', short: 'S', label: 'Shell' },
-  'brand-texaco': { color: '#DC2626', short: 'T', label: 'Texaco' },
-  'brand-uno': { color: '#0F5C4D', short: 'U', label: 'Uno' },
-  'brand-puma': { color: '#1D4ED8', short: 'P', label: 'Puma' },
-  'brand-don-arturo': { color: '#7C3AED', short: 'D', label: 'Don Arturo' },
+  'brand-shell': { color: '#DD1D21', short: 'S', label: 'Shell' },
+  'brand-texaco': { color: '#DC1E26', short: 'T', label: 'Texaco' },
+  'brand-uno': { color: '#007A3D', short: 'U', label: 'Uno' },
+  'brand-puma': { color: '#C8102E', short: 'P', label: 'Puma' },
+  'brand-don-arturo': { color: '#B45309', short: 'I', label: 'Don Arturo' },
   'brand-independiente': { color: '#475569', short: 'I', label: 'Independiente' },
+};
+
+/**
+ * Fallback visual para estaciones muy pequeñas o marcas no listadas.
+ */
+export const SMALL_STATION_FALLBACK_BRAND = {
+  color: '#64748B',
+  short: 'G',
+  label: 'Gasolinera',
 };

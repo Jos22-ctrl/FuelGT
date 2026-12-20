@@ -185,7 +185,7 @@ export function StationMap({
         const refLabel = document.createElement('div');
         refLabel.style.fontSize = '10px';
         refLabel.style.fontWeight = '700';
-        refLabel.style.color = '#0F5C4D';
+        refLabel.style.color = '#1D4ED8';
         refLabel.style.marginBottom = '2px';
         refLabel.textContent = memReference.observed_at
           ? `Ref. MEM Jutiapa (${formatDateGt(memReference.observed_at)})`
@@ -219,7 +219,7 @@ export function StationMap({
       osmLink.style.marginTop = '6px';
       osmLink.style.fontSize = '11px';
       osmLink.style.fontWeight = '600';
-      osmLink.style.color = '#0F5C4D';
+      osmLink.style.color = '#1D4ED8';
       osmLink.textContent = 'Ver ubicación en OpenStreetMap →';
       container.appendChild(osmLink);
 

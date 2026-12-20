@@ -115,6 +115,17 @@ interface StoredPriceReport {
   updated_at: string;
 }
 
+export interface StoredCommunityVote {
+  id: string;
+  station_id: string;
+  fuel_code: FuelCode;
+  voter_hash: string;
+  price_gtq_gallon: number;
+  agrees_with_mem: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 interface LocalDatabaseState {
   departments: Department[];
   municipalities: Municipality[];
@@ -125,6 +136,7 @@ interface LocalDatabaseState {
   official_prices: StoredOfficialPrice[];
   station_prices: StoredStationPrice[];
   price_reports: StoredPriceReport[];
+  community_votes: StoredCommunityVote[];
   import_jobs: Array<Omit<ImportJob, 'source_name' | 'executed_by_name'>>;
   users: StoredUserRecord[];
   audit_logs: AuditLog[];
@@ -148,6 +160,7 @@ function createInitialState(): LocalDatabaseState {
     official_prices: [],
     station_prices: [],
     price_reports: [],
+    community_votes: [],
     import_jobs: [],
     users: [],
     audit_logs: [],
@@ -261,6 +274,7 @@ class LocalStore {
           brands: parsed.brands?.length ? parsed.brands : base.brands,
           fuel_types: parsed.fuel_types?.length ? parsed.fuel_types : base.fuel_types,
           data_sources: parsed.data_sources?.length ? parsed.data_sources : base.data_sources,
+          community_votes: Array.isArray(parsed.community_votes) ? parsed.community_votes : [],
         };
       }
     } catch {
@@ -445,14 +459,19 @@ class LocalStore {
       .filter((s) => (!filters?.brand_id ? true : s.brand_id === filters.brand_id))
       .filter((s) => {
         if (!filters?.search?.trim()) return true;
-        const q = filters.search.trim().toLowerCase();
+        const norm = (value: string) =>
+          value
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+        const q = norm(filters.search.trim());
         const mun = this.state.municipalities.find((m) => m.id === s.municipality_id)?.name ?? '';
         const brand = this.state.brands.find((b) => b.id === s.brand_id)?.name ?? '';
         return (
-          s.commercial_name.toLowerCase().includes(q) ||
-          (s.address ?? '').toLowerCase().includes(q) ||
-          mun.toLowerCase().includes(q) ||
-          brand.toLowerCase().includes(q)
+          norm(s.commercial_name).includes(q) ||
+          norm(s.address ?? '').includes(q) ||
+          norm(mun).includes(q) ||
+          norm(brand).includes(q)
         );
       })
       .map((s) => this.enrichStation(s))
@@ -844,6 +863,64 @@ class LocalStore {
 
   getAuditLogs(limit = 100): AuditLog[] {
     return this.state.audit_logs.slice(0, limit);
+  }
+
+  // ---- Votos anónimos de la comunidad (nunca se guarda IP ni user-agent) ----
+  getCommunityVotes(stationId: string, fuelCode?: FuelCode): StoredCommunityVote[] {
+    return this.state.community_votes.filter(
+      (v) => v.station_id === stationId && (!fuelCode || v.fuel_code === fuelCode)
+    );
+  }
+
+  upsertCommunityVote(input: {
+    station_id: string;
+    fuel_code: FuelCode;
+    voter_hash: string;
+    price_gtq_gallon: number;
+    agrees_with_mem: boolean;
+  }): { vote: StoredCommunityVote; replaced: boolean } {
+    const now = new Date();
+    const nowIso = now.toISOString();
+    // Limpiar votos antiguos (> 30 días) para mantener liviano store.json
+    const pruneBeforeMs = now.getTime() - 30 * 24 * 60 * 60 * 1000;
+    this.state.community_votes = this.state.community_votes.filter((v) => {
+      const ts = Date.parse(v.updated_at);
+      return Number.isNaN(ts) || ts >= pruneBeforeMs;
+    });
+
+    const existingIndex = this.state.community_votes.findIndex(
+      (v) =>
+        v.station_id === input.station_id &&
+        v.fuel_code === input.fuel_code &&
+        v.voter_hash === input.voter_hash
+    );
+
+    if (existingIndex >= 0) {
+      const existing = this.state.community_votes[existingIndex];
+      const updated: StoredCommunityVote = {
+        ...existing,
+        price_gtq_gallon: Number(input.price_gtq_gallon.toFixed(2)),
+        agrees_with_mem: input.agrees_with_mem,
+        updated_at: nowIso,
+      };
+      this.state.community_votes[existingIndex] = updated;
+      this.persist();
+      return { vote: updated, replaced: true };
+    }
+
+    const created: StoredCommunityVote = {
+      id: `cv-${crypto.randomUUID()}`,
+      station_id: input.station_id,
+      fuel_code: input.fuel_code,
+      voter_hash: input.voter_hash,
+      price_gtq_gallon: Number(input.price_gtq_gallon.toFixed(2)),
+      agrees_with_mem: input.agrees_with_mem,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+    this.state.community_votes.push(created);
+    this.persist();
+    return { vote: created, replaced: false };
   }
 
   getCounts() {

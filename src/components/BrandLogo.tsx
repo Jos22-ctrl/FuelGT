@@ -165,7 +165,7 @@ export function BrandLogo({ brandId, size = 40, className = '' }: BrandLogoProps
  * para estaciones muy pequeñas.
  */
 export function getBrandPinHtml(brandId: string, size: number, isSelected: boolean): string {
-  const ring = isSelected ? '3px solid #0F5C4D' : '2px solid #FFFFFF';
+  const ring = isSelected ? '3px solid #1D4ED8' : '2px solid #FFFFFF';
   const shadow = isSelected
     ? '0 0 0 2px #FFFFFF, 0 4px 12px rgba(15,23,42,0.42)'
     : '0 2px 8px rgba(15,23,42,0.34)';

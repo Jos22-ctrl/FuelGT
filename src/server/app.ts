@@ -8,18 +8,30 @@ import {
   buildStationDedupeHash,
 } from '../data-engine/validators/duplicate-validator.ts';
 import { LITER_TO_GALLON_FACTOR } from '../shared/catalogs.ts';
+import {
+  COMMUNITY_CONSENSUS_MIN_VOTES,
+  COMMUNITY_PRICE_TOLERANCE_GTQ,
+  COMMUNITY_VOTE_WINDOW_DAYS,
+  COMMUNITY_VOTE_WINDOW_MS,
+  computeCommunityFuelConsensus,
+  validateCommunityPriceAgainstMem,
+} from '../shared/community-consensus.ts';
+import { pickLatestMemReference } from '../lib/mem-reference.ts';
 import type {
   AuthUser,
+  CommunityFuelPriceView,
   FuelCode,
   ImportFormat,
   OfficialPriceKind,
   PaginatedResponse,
   ServiceModality,
+  StationCommunityPriceResponse,
 } from '../shared/types.ts';
 import {
   adminBootstrapSchema,
   authLoginSchema,
   authRegisterSchema,
+  createCommunityVoteSchema,
   createDataSourceSchema,
   createOfficialPriceManualSchema,
   createPriceReportSchema,
@@ -32,6 +44,7 @@ import {
   updateUserAccessSchema,
 } from '../shared/validation.ts';
 import {
+  computeAnonymousVoterHash,
   createRateLimiter,
   extractBearerToken,
   hashPassword,
@@ -287,6 +300,49 @@ export function createFuelGtApp() {
   const authLimiter = createRateLimiter(25, 15 * 60 * 1000);
   const reportLimiter = createRateLimiter(30, 15 * 60 * 1000);
   const importLimiter = createRateLimiter(15, 15 * 60 * 1000);
+  const communityVoteLimiter = createRateLimiter(20, 15 * 60 * 1000, 'community-votes');
+
+  const buildStationCommunityPrice = (
+    stationId: string,
+    departmentId: string,
+    voterHash: string
+  ): StationCommunityPriceResponse => {
+    const officialForDept = localStore.getOfficialPrices({ department_id: departmentId });
+    const memRef = pickLatestMemReference(officialForDept);
+    const nowMs = Date.now();
+    const fuelCodes: FuelCode[] = ['superior', 'regular', 'diesel'];
+
+    const fuels = {} as Record<FuelCode, CommunityFuelPriceView>;
+    for (const fuelCode of fuelCodes) {
+      const memPrice = memRef[fuelCode]?.price_gtq_gallon ?? null;
+      const votes = localStore.getCommunityVotes(stationId, fuelCode);
+      const consensus = computeCommunityFuelConsensus(fuelCode, votes, {
+        memPrice,
+        nowMs,
+      });
+
+      const myVote = votes.find((v) => {
+        if (v.voter_hash !== voterHash) return false;
+        const ts = Date.parse(v.updated_at);
+        return !Number.isNaN(ts) && nowMs - ts <= COMMUNITY_VOTE_WINDOW_MS;
+      });
+
+      fuels[fuelCode] = {
+        ...consensus,
+        my_vote_price_gtq_gallon: myVote ? myVote.price_gtq_gallon : null,
+      };
+    }
+
+    return {
+      station_id: stationId,
+      department_id: departmentId,
+      mem_observed_at: memRef.observed_at,
+      consensus_min_votes: COMMUNITY_CONSENSUS_MIN_VOTES,
+      window_days: COMMUNITY_VOTE_WINDOW_DAYS,
+      tolerance_gtq: COMMUNITY_PRICE_TOLERANCE_GTQ,
+      fuels,
+    };
+  };
 
   const api = express.Router();
 
@@ -775,6 +831,78 @@ export function createFuelGtApp() {
     const history = localStore.getStationPrices({ station_id: station.id });
     res.setHeader('Cache-Control', 'public, max-age=60');
     res.json({ station, history });
+  });
+
+  // Precio comunitario anónimo (sin registro, HMAC diario de IP + user-agent)
+  api.get('/stations/:id/community-price', (req, res) => {
+    const station = localStore.getStationById(req.params.id);
+    if (!station) {
+      return res.status(404).json({ error: 'Estación no encontrada.', code: 'NOT_FOUND' });
+    }
+    const voterHash = computeAnonymousVoterHash(req);
+    const payload = buildStationCommunityPrice(station.id, station.department_id, voterHash);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(payload);
+  });
+
+  api.post('/stations/:id/community-votes', communityVoteLimiter, (req, res) => {
+    const station = localStore.getStationById(req.params.id);
+    if (!station) {
+      return res.status(404).json({ error: 'Estación no encontrada.', code: 'NOT_FOUND' });
+    }
+
+    const parsed = createCommunityVoteSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: formatZodError(parsed.error), code: 'VALIDATION_ERROR' });
+    }
+
+    const officialForDept = localStore.getOfficialPrices({ department_id: station.department_id });
+    const memRef = pickLatestMemReference(officialForDept);
+    const memPrice = memRef[parsed.data.fuel_code]?.price_gtq_gallon ?? null;
+
+    let rawPrice: number;
+    const agreesWithMem = Boolean(parsed.data.agrees_with_mem);
+    if (agreesWithMem) {
+      if (memPrice === null) {
+        return res.status(400).json({
+          error: 'No hay precio de referencia del MEM disponible para este combustible.',
+          code: 'MEM_REFERENCE_MISSING',
+        });
+      }
+      rawPrice = memPrice;
+    } else {
+      rawPrice = parsed.data.price_gtq_gallon!;
+    }
+
+    const checked = validateCommunityPriceAgainstMem(rawPrice, memPrice);
+    if (!checked.ok) {
+      return res.status(400).json({
+        error: checked.error,
+        code: checked.code,
+      });
+    }
+
+    const voterHash = computeAnonymousVoterHash(req);
+    const { replaced } = localStore.upsertCommunityVote({
+      station_id: station.id,
+      fuel_code: parsed.data.fuel_code,
+      voter_hash: voterHash,
+      price_gtq_gallon: checked.normalizedPrice,
+      agrees_with_mem: agreesWithMem,
+    });
+
+    const communityPrice = buildStationCommunityPrice(
+      station.id,
+      station.department_id,
+      voterHash
+    );
+
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(replaced ? 200 : 201).json({
+      replaced,
+      vote_price_gtq_gallon: checked.normalizedPrice,
+      community_price: communityPrice,
+    });
   });
 
   api.post('/stations', reportLimiter, requireAuth, (req: AuthenticatedRequest, res) => {

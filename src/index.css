@@ -3,9 +3,9 @@
 
 @theme {
   /* Modular Brand & Semantic Palette */
-  --color-brand-primary: #0f5c4d;
-  --color-brand-primary-hover: #0b463a;
-  --color-brand-primary-soft: #eaf3f1;
+  --color-brand-primary: #1d4ed8;
+  --color-brand-primary-hover: #1e40af;
+  --color-brand-primary-soft: #eff6ff;
   --color-brand-secondary: #1e3a5f;
 
   --color-canvas: #f3f5f7;
@@ -19,8 +19,8 @@
   --color-ink-subtle: #64748b;
 
   /* Trust Status Semantic Tokens */
-  --color-status-official: #0f5c4d;
-  --color-status-official-bg: #eaf3f1;
+  --color-status-official: #1d4ed8;
+  --color-status-official-bg: #eff6ff;
   --color-status-verified: #1d4ed8;
   --color-status-verified-bg: #eff6ff;
   --color-status-reported: #a16207;
@@ -29,7 +29,7 @@
   --color-status-outdated-bg: #fef2f2;
 
   /* Fuel Series Colors */
-  --color-fuel-superior: #0f5c4d;
+  --color-fuel-superior: #1d4ed8;
   --color-fuel-regular: #2563eb;
   --color-fuel-diesel: #d97706;
 
@@ -40,11 +40,15 @@
 }
 
 @layer base {
+  * {
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
   html {
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
     color: var(--color-ink);
-    -webkit-tap-highlight-color: transparent;
+    -webkit-tap-highlight-color: transparent !important;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
@@ -78,19 +82,23 @@
   }
 }
 
-/* iOS Safe-Area helpers (Dynamic Island / notch & Home Indicator) */
-.pt-safe {
-  padding-top: env(safe-area-inset-top, 0px);
-}
-.pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 6px);
-}
-.px-safe {
-  padding-left: env(safe-area-inset-left, 0px);
-  padding-right: env(safe-area-inset-right, 0px);
-}
-.pb-tabbar-safe {
-  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+/* iOS Safe-Area helpers (Dynamic Island / notch & Home Indicator)
+ * Dentro de @layer utilities para que utilidades responsivas como lg:pb-10 prevalezcan en PC.
+ */
+@layer utilities {
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pb-safe {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 6px);
+  }
+  .px-safe {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .pb-tabbar-safe {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* iOS translucent frosted glass (Navigation Bar & Tab Bar) */
@@ -187,7 +195,8 @@ html.dark .bg-\[\#f3f5f7\] {
   background-color: #0b1117 !important;
 }
 html.dark .bg-white,
-html.dark .bg-white\/95 {
+html.dark .bg-white\/95,
+html.dark .bg-white\/70 {
   background-color: #131b24 !important;
 }
 html.dark .bg-\[\#FAFBFC\],
@@ -199,13 +208,13 @@ html.dark .bg-\[\#EEF1F4\],
 html.dark .bg-\[\#E5E9EE\] {
   background-color: #1e2937 !important;
 }
-html.dark .bg-\[\#EAF3F1\],
-html.dark .bg-\[\#EAF3F1\]\/70,
-html.dark .bg-\[\#EAF3F1\]\/60 {
-  background-color: rgba(16, 185, 129, 0.14) !important;
+html.dark .bg-\[\#EFF6FF\],
+html.dark .bg-\[\#EFF6FF\]\/70,
+html.dark .bg-\[\#EFF6FF\]\/60 {
+  background-color: rgba(59, 130, 246, 0.16) !important;
 }
-html.dark .bg-\[\#EFF6FF\] {
-  background-color: rgba(59, 130, 246, 0.14) !important;
+html.dark .bg-\[\#E0F2FE\] {
+  background-color: rgba(14, 165, 233, 0.16) !important;
 }
 html.dark .bg-\[\#FEFCE8\] {
   background-color: rgba(234, 179, 8, 0.14) !important;
@@ -223,10 +232,13 @@ html.dark .divide-\[\#F0F2F4\] > :not(:first-child) {
 html.dark .border-\[\#CBD2D9\] {
   border-color: #334155 !important;
 }
-html.dark .border-\[\#0F5C4D\]\/25,
-html.dark .border-\[\#0F5C4D\]\/20,
-html.dark .border-\[\#0F5C4D\]\/15 {
-  border-color: rgba(52, 211, 153, 0.3) !important;
+html.dark .border-\[\#1D4ED8\]\/25,
+html.dark .border-\[\#1D4ED8\]\/20,
+html.dark .border-\[\#1D4ED8\]\/15 {
+  border-color: rgba(96, 165, 250, 0.32) !important;
+}
+html.dark .border-\[\#0369A1\]\/25 {
+  border-color: rgba(56, 189, 248, 0.32) !important;
 }
 
 html.dark .text-\[\#0F172A\] {
@@ -241,12 +253,13 @@ html.dark .text-\[\#475569\] {
 html.dark .text-\[\#64748B\] {
   color: #94a3b8 !important;
 }
-html.dark .text-\[\#0F5C4D\] {
-  color: #34d399 !important;
-}
 html.dark .text-\[\#1E40AF\],
 html.dark .text-\[\#1D4ED8\] {
   color: #93c5fd !important;
+}
+html.dark .text-\[\#0284C7\],
+html.dark .text-\[\#0369A1\] {
+  color: #7dd3fc !important;
 }
 html.dark .text-\[\#854D0E\],
 html.dark .text-\[\#A16207\] {
@@ -258,8 +271,17 @@ html.dark .text-\[\#991B1B\] {
 
 html.dark .hover\:bg-\[\#EEF1F4\]:hover,
 html.dark .hover\:bg-\[\#F8FAFC\]:hover,
-html.dark .hover\:bg-\[\#F0F2F4\]:hover {
-  background-color: #1e2937 !important;
+html.dark .hover\:bg-\[\#F0F2F4\]:hover,
+html.dark .hover\:bg-white:hover {
+  background-color: #1a2430 !important;
+}
+html.dark button:hover,
+html.dark [role="button"]:hover {
+  background-color: #1a2430 !important;
+}
+html.dark button:active,
+html.dark [role="button"]:active {
+  background-color: #24303e !important;
 }
 html.dark .hover\:text-\[\#0F172A\]:hover {
   color: #f8fafc !important;

@@ -207,3 +207,22 @@ export const textImportSchema = z.object({
   published_at: z.string().trim().optional().nullable(),
   file_name: z.string().trim().max(255).optional().nullable(),
 });
+
+export const createCommunityVoteSchema = z
+  .object({
+    fuel_code: fuelCodeSchema,
+    agrees_with_mem: z.boolean().optional(),
+    price_gtq_gallon: z
+      .number()
+      .finite('Precio inválido')
+      .min(5, 'El precio mínimo permitido es Q5.00')
+      .max(150, 'El precio máximo permitido es Q150.00')
+      .optional(),
+  })
+  .refine(
+    (data) => Boolean(data.agrees_with_mem) || typeof data.price_gtq_gallon === 'number',
+    {
+      message: 'Confirma el precio del MEM o ingresa el precio que pagaste.',
+      path: ['price_gtq_gallon'],
+    }
+  );

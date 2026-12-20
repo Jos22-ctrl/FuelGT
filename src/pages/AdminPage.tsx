@@ -337,7 +337,7 @@ export function AdminPage() {
     return (
       <div className="mx-auto max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#EAF3F1] text-[#0F5C4D]">
+          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]">
             <Shield className="h-5 w-5" aria-hidden="true" />
           </div>
           <h2 className="font-display text-2xl font-bold text-[#0F172A]">
@@ -400,7 +400,7 @@ export function AdminPage() {
           <button
             type="submit"
             disabled={authPending}
-            className="w-full rounded-md bg-[#0F5C4D] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B463A] disabled:opacity-60"
+            className="w-full rounded-md bg-[#1D4ED8] px-4 py-2 text-xs font-medium text-white hover:bg-[#1E40AF] disabled:opacity-60"
           >
             {authPending
               ? 'Verificando...'
@@ -477,7 +477,7 @@ export function AdminPage() {
             onClick={() => setTab(t.id)}
             className={`whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors ${
               tab === t.id
-                ? 'border-[#0F5C4D] text-[#0F5C4D]'
+                ? 'border-[#1D4ED8] text-[#1D4ED8]'
                 : 'border-transparent text-[#475569] hover:text-[#0F172A]'
             }`}
           >
@@ -569,7 +569,7 @@ export function AdminPage() {
                   setImportFeedback(null);
                   uploadFileImport.mutate();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#0F5C4D] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B463A] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1D4ED8] px-4 py-2 text-xs font-medium text-white hover:bg-[#1E40AF] disabled:opacity-50"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 {uploadFileImport.isPending ? 'Procesando archivo...' : 'Ejecutar importación'}
@@ -599,7 +599,7 @@ export function AdminPage() {
                   setImportFeedback(null);
                   pasteCsvImport.mutate();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#0F5C4D] px-4 py-2 text-xs font-medium text-[#0F5C4D] hover:bg-[#EAF3F1] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#1D4ED8] px-4 py-2 text-xs font-medium text-[#1D4ED8] hover:bg-[#EFF6FF] disabled:opacity-50"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
                 {pasteCsvImport.isPending ? 'Validando...' : 'Procesar CSV'}
@@ -611,7 +611,7 @@ export function AdminPage() {
             <div
               className={`rounded-md border px-4 py-3 text-xs ${
                 importFeedback.type === 'ok'
-                  ? 'border-[#0F5C4D]/25 bg-[#EAF3F1] text-[#0F5C4D]'
+                  ? 'border-[#1D4ED8]/25 bg-[#EFF6FF] text-[#1D4ED8]'
                   : 'border-[#991B1B]/25 bg-[#FEF2F2] text-[#991B1B]'
               }`}
             >
@@ -657,7 +657,7 @@ export function AdminPage() {
                         </td>
                         <td className="px-4 py-2.5 text-[#475569]">{job.source_name}</td>
                         <td className="px-4 py-2.5 text-right font-mono tabular-nums">{job.rows_total}</td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#0F5C4D]">{job.rows_inserted}</td>
+                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#1D4ED8]">{job.rows_inserted}</td>
                         <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#64748B]">{job.rows_duplicates}</td>
                         <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[#991B1B]">{job.rows_rejected}</td>
                         <td className="px-4 py-2.5 font-medium text-[#334155]">{job.status}</td>
@@ -678,7 +678,7 @@ export function AdminPage() {
             <div
               className={`rounded-md border px-4 py-2.5 text-xs ${
                 manualFeedback.type === 'ok'
-                  ? 'border-[#0F5C4D]/25 bg-[#EAF3F1] text-[#0F5C4D]'
+                  ? 'border-[#1D4ED8]/25 bg-[#EFF6FF] text-[#1D4ED8]'
                   : 'border-[#991B1B]/25 bg-[#FEF2F2] text-[#991B1B]'
               }`}
             >
@@ -819,7 +819,7 @@ export function AdminPage() {
               <button
                 type="submit"
                 disabled={addManualOfficial.isPending}
-                className="rounded-md bg-[#0F5C4D] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B463A]"
+                className="rounded-md bg-[#1D4ED8] px-4 py-2 text-xs font-medium text-white hover:bg-[#1E40AF]"
               >
                 Guardar precio oficial
               </button>
@@ -983,7 +983,7 @@ export function AdminPage() {
                                       createStation: !rep.station_id,
                                     })
                                   }
-                                  className="inline-flex items-center gap-1 rounded bg-[#0F5C4D] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#0B463A]"
+                                  className="inline-flex items-center gap-1 rounded bg-[#1D4ED8] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#1E40AF]"
                                 >
                                   <Check className="h-3 w-3" /> Aprobar
                                 </button>
@@ -1106,7 +1106,7 @@ export function AdminPage() {
               <div
                 className={`rounded-md border px-3 py-2 text-xs ${
                   stFeedback.type === 'ok'
-                    ? 'border-[#0F5C4D]/25 bg-[#EAF3F1] text-[#0F5C4D]'
+                    ? 'border-[#1D4ED8]/25 bg-[#EFF6FF] text-[#1D4ED8]'
                     : 'border-[#991B1B]/25 bg-[#FEF2F2] text-[#991B1B]'
                 }`}
               >
@@ -1117,7 +1117,7 @@ export function AdminPage() {
             <button
               type="submit"
               disabled={addStation.isPending}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#0F5C4D] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B463A]"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1D4ED8] px-4 py-2 text-xs font-medium text-white hover:bg-[#1E40AF]"
             >
               <MapPin className="h-3.5 w-3.5" /> Registrar estación
             </button>
@@ -1207,7 +1207,7 @@ export function AdminPage() {
                         }
                         className={`rounded border px-2.5 py-1 text-[11px] font-medium ${
                           u.is_authorized_collaborator
-                            ? 'border-[#0F5C4D]/25 bg-[#EAF3F1] text-[#0F5C4D]'
+                            ? 'border-[#1D4ED8]/25 bg-[#EFF6FF] text-[#1D4ED8]'
                             : 'border-[#CBD2D9] bg-white text-[#475569]'
                         }`}
                       >

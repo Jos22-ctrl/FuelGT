@@ -167,7 +167,7 @@ export function HistoryPage() {
                     {delta !== null && (
                       <div
                         className={`font-mono text-[11px] font-semibold ${
-                          delta > 0 ? 'text-[#991B1B]' : delta < 0 ? 'text-[#0F5C4D]' : 'text-[#64748B]'
+                          delta > 0 ? 'text-[#991B1B]' : delta < 0 ? 'text-[#1D4ED8]' : 'text-[#64748B]'
                         }`}
                       >
                         {formatGtqDelta(delta)}
@@ -223,7 +223,7 @@ export function HistoryPage() {
                               : delta > 0
                                 ? 'text-[#991B1B]'
                                 : delta < 0
-                                  ? 'text-[#0F5C4D]'
+                                  ? 'text-[#1D4ED8]'
                                   : 'text-[#475569]'
                           }`}
                         >

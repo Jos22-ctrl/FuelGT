@@ -21,6 +21,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { BrandPlaceSearch } from '../components/BrandPlaceSearch.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { TrustBadge } from '../components/TrustBadge.tsx';
 import { apiRequest, buildQueryString } from '../lib/api.ts';
@@ -49,8 +50,8 @@ interface LatestPricesResponse {
 }
 
 const FUEL_ACCENTS: Record<FuelCode, { text: string; bg: string; chart: string }> = {
-  superior: { text: 'text-[#0F5C4D]', bg: 'bg-[#EAF3F1]', chart: '#0F5C4D' },
-  regular: { text: 'text-[#1D4ED8]', bg: 'bg-[#EFF6FF]', chart: '#2563EB' },
+  superior: { text: 'text-[#1D4ED8]', bg: 'bg-[#EFF6FF]', chart: '#1D4ED8' },
+  regular: { text: 'text-[#0369A1]', bg: 'bg-[#E0F2FE]', chart: '#0284C7' },
   diesel: { text: 'text-[#B45309]', bg: 'bg-[#FEF3C7]', chart: '#D97706' },
 };
 
@@ -94,11 +95,14 @@ export function HomePage() {
 
   return (
     <div className="space-y-5 lg:space-y-6">
+      {/* Buscador rápido de marcas, municipios o estaciones */}
+      <BrandPlaceSearch />
+
       {/* Selector táctil de territorio y modalidad (diseño thumb-first) */}
       <section className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-medium text-[#0F5C4D]">
+            <p className="text-xs font-medium text-[#1D4ED8]">
               Referencia pública MEM · DGH
             </p>
             <h2 className="font-display text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
@@ -132,15 +136,15 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* Toggle de modalidad (Autoservicio | Servicio completo) */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Toggle de modalidad (Autoservicio | Servicio completo) + Corte MEM bien espaciado */}
+        <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center sm:justify-between">
           <div className="inline-flex rounded-xl bg-white p-1 border border-[#E2E6EA]">
             <button
               type="button"
               onClick={() => setModality('self_service')}
               className={`min-h-[38px] rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 modality === 'self_service'
-                  ? 'bg-[#0F5C4D] text-white'
+                  ? 'bg-[#1D4ED8] text-white'
                   : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
@@ -151,7 +155,7 @@ export function HomePage() {
               onClick={() => setModality('full_service')}
               className={`min-h-[38px] rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 modality === 'full_service'
-                  ? 'bg-[#0F5C4D] text-white'
+                  ? 'bg-[#1D4ED8] text-white'
                   : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
@@ -159,16 +163,16 @@ export function HomePage() {
             </button>
           </div>
 
-          <span className="text-[11px] text-[#64748B]">
-            Corte MEM:{' '}
+          <div className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
+            <span>Corte MEM:</span>
             <strong className="font-mono font-medium text-[#0F172A]">
               {formatDateGt(latest?.last_official_update)}
             </strong>
-          </span>
+          </div>
         </div>
 
         {latest?.used_fallback_modality && (
-          <p className="rounded-xl border border-[#E2E6EA] bg-white px-3.5 py-2 text-[11px] text-[#475569]">
+          <p className="rounded-xl border border-[#E2E6EA] bg-white px-3.5 py-2 text-xs text-[#475569]">
             Para Jutiapa solo está disponible el promedio departamental en servicio completo publicado en diciembre de 2026. Cambia a <strong>Guatemala (Ref.)</strong> para ver autoservicio.
           </p>
         )}
@@ -205,7 +209,7 @@ export function HomePage() {
                 onClick={() => setActiveFuel(item.fuel_code)}
                 className={`flex min-h-[118px] w-full flex-col justify-between rounded-2xl border bg-white p-4 text-left transition-all active:scale-[0.99] sm:p-5 ${
                   isSelected
-                    ? 'border-[#0F5C4D] ring-2 ring-[#0F5C4D]/15'
+                    ? 'border-[#1D4ED8] ring-2 ring-[#1D4ED8]/15'
                     : 'border-[#E2E6EA] hover:border-[#CBD2D9]'
                 }`}
               >
@@ -242,7 +246,7 @@ export function HomePage() {
                     {delta === null ? (
                       <span className="text-[#64748B]">Prom. dic. 2026</span>
                     ) : delta < 0 ? (
-                      <span className="inline-flex items-center gap-0.5 font-mono font-semibold text-[#0F5C4D]">
+                      <span className="inline-flex items-center gap-0.5 font-mono font-semibold text-[#1D4ED8]">
                         <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
                         {formatGtqDelta(delta)}
                       </span>
@@ -270,7 +274,7 @@ export function HomePage() {
         {/* Calculadora rápida para móvil */}
         <section className="rounded-2xl border border-[#E2E6EA] bg-white p-5 lg:col-span-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EAF3F1] text-[#0F5C4D]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EFF6FF] text-[#1D4ED8]">
               <Calculator className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
@@ -284,7 +288,7 @@ export function HomePage() {
 
           <div className="mt-5 flex items-baseline justify-between border-b border-[#F0F2F4] pb-4">
             <span className="text-xs font-medium text-[#475569]">Total estimado ({gallons} gal)</span>
-            <span className="font-mono text-3xl font-bold tabular-nums text-[#0F5C4D]">
+            <span className="font-mono text-3xl font-bold tabular-nums text-[#1D4ED8]">
               {tankTotal !== null ? formatGtq(tankTotal) : '—'}
             </span>
           </div>
@@ -298,7 +302,7 @@ export function HomePage() {
                   onClick={() => setGallons(g)}
                   className={`min-h-[44px] rounded-xl border text-xs font-semibold font-mono tabular-nums transition-colors ${
                     gallons === g
-                      ? 'border-[#0F5C4D] bg-[#EAF3F1] text-[#0F5C4D]'
+                      ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
                       : 'border-[#E2E6EA] bg-[#FAFBFC] text-[#334155]'
                   }`}
                 >
@@ -322,7 +326,7 @@ export function HomePage() {
                 value={gallons}
                 onChange={(e) => setGallons(Number(e.target.value))}
                 aria-label="Cantidad de galones"
-                className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-[#E2E6EA] accent-[#0F5C4D]"
+                className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-[#E2E6EA] accent-[#1D4ED8]"
               />
             </div>
           </div>
@@ -340,7 +344,7 @@ export function HomePage() {
               </p>
             </div>
             {trendDelta && trendDelta.delta_gtq !== null && (
-              <span className="font-mono text-xs font-semibold text-[#0F5C4D]">
+              <span className="font-mono text-xs font-semibold text-[#1D4ED8]">
                 {formatGtqDelta(trendDelta.delta_gtq)} ({formatPercent(trendDelta.delta_pct)})
               </span>
             )}
@@ -404,7 +408,7 @@ export function HomePage() {
             className="flex min-h-[60px] items-center justify-between gap-3 px-5 py-3 active:bg-[#F3F5F7] hover:bg-[#FAFBFC] transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EAF3F1] text-[#0F5C4D]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#1D4ED8]">
                 <Fuel className="h-4 w-4" aria-hidden="true" />
               </div>
               <div className="min-w-0">

@@ -9,10 +9,11 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AddStationSheet } from '../components/AddStationSheet.tsx';
 import { BrandLogo } from '../components/BrandLogo.tsx';
+import { CommunityPriceSection } from '../components/CommunityPriceSection.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { StationMap } from '../components/StationMap.tsx';
 import { TrustBadge } from '../components/TrustBadge.tsx';
@@ -43,10 +44,40 @@ interface CatalogsResponse {
 
 export function StationsPage() {
   const { preferences } = usePreferences();
-  const [search, setSearch] = useState('');
-  const [municipalityId, setMunicipalityId] = useState('');
-  const [brandId, setBrandId] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
+  const [municipalityId, setMunicipalityId] = useState(() => searchParams.get('municipality') ?? '');
+  const [brandId, setBrandId] = useState(() => searchParams.get('brand') ?? '');
+  const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('station'));
+  const detailPanelRef = useRef<HTMLElement>(null);
+
+  function selectStation(id: string) {
+    setSelectedId(id);
+    if (window.innerWidth < 1024) {
+      window.setTimeout(() => {
+        detailPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+  }
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    const brandParam = searchParams.get('brand');
+    const munParam = searchParams.get('municipality');
+    const stationParam = searchParams.get('station');
+    if (qParam !== null) setSearch(qParam);
+    if (brandParam !== null) setBrandId(brandParam);
+    if (munParam !== null) setMunicipalityId(munParam);
+    if (stationParam !== null) setSelectedId(stationParam);
+  }, [searchParams]);
+
+  function clearUrlFilters() {
+    setSearch('');
+    setMunicipalityId('');
+    setBrandId('');
+    setSelectedId(null);
+    setSearchParams({}, { replace: true });
+  }
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [userLocation, setUserLocation] = useState<GeoPosition | null>(null);
   const [focusUserKey, setFocusUserKey] = useState(0);
@@ -193,7 +224,7 @@ export function StationsPage() {
               setAddedBanner(null);
               setAddSheetOpen(true);
             }}
-            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F5C4D] px-4 text-xs font-semibold text-white hover:bg-[#0B463A] sm:flex-none"
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 text-xs font-semibold text-white hover:bg-[#1E40AF] sm:flex-none"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Agregar estación
@@ -235,7 +266,7 @@ export function StationsPage() {
       )}
 
       {addedBanner && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#0F5C4D]/25 bg-[#EAF3F1] px-3.5 py-2.5 text-xs text-[#0F5C4D]">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#1D4ED8]/25 bg-[#EFF6FF] px-3.5 py-2.5 text-xs text-[#1D4ED8]">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             {addedBanner}
@@ -244,15 +275,15 @@ export function StationsPage() {
             type="button"
             onClick={() => setAddedBanner(null)}
             aria-label="Cerrar aviso"
-            className="shrink-0 text-[#0F5C4D]"
+            className="shrink-0 text-[#1D4ED8]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
-      {/* Chips táctiles de marcas (mobile-first horizontal scroll) */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      {/* Chips táctiles de marcas (scroll horizontal en móvil, fila completa en PC) */}
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:flex-wrap lg:overflow-visible">
         <button
           type="button"
           onClick={() => {
@@ -261,7 +292,7 @@ export function StationsPage() {
           }}
           className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors whitespace-nowrap ${
             brandId === ''
-              ? 'border-[#0F5C4D] bg-[#0F5C4D] text-white'
+              ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
               : 'border-[#E2E6EA] bg-white text-[#334155]'
           }`}
         >
@@ -295,7 +326,7 @@ export function StationsPage() {
       <StationMap
         stations={stations}
         selectedStationId={selectedId}
-        onSelectStation={(s) => setSelectedId(s.id)}
+        onSelectStation={(s) => selectStation(s.id)}
         userLocation={userLocation}
         focusUserLocationKey={focusUserKey}
         memReference={hasMemReference ? memReference : null}
@@ -304,19 +335,31 @@ export function StationsPage() {
       {/* Buscador y municipio */}
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2E6EA] bg-white p-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
-          <span className="text-[11px] font-medium text-[#475569]">Buscar estación o zona</span>
+          <span className="text-[11px] font-medium text-[#475569]">
+            Buscar marca, estación o lugar
+          </span>
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#94A3B8]"
+              className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#1D4ED8]"
               aria-hidden="true"
             />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Ej. Terminal, Estadio, El Progreso..."
-              className="h-10 w-full rounded-xl border border-[#CBD2D9] bg-white pl-9 pr-3 text-xs text-[#0F172A] focus:border-[#0F5C4D] focus:outline-none"
+              placeholder="Ej. Puma, Shell, Terminal, Mita..."
+              className="h-10 w-full rounded-xl border border-[#CBD2D9] bg-white pl-9 pr-9 text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/15"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#F0F2F4] text-[#475569] hover:text-[#0F172A]"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </label>
 
@@ -325,7 +368,7 @@ export function StationsPage() {
           <select
             value={municipalityId}
             onChange={(e) => setMunicipalityId(e.target.value)}
-            className="h-10 rounded-xl border border-[#CBD2D9] bg-white px-3 text-xs text-[#0F172A] focus:border-[#0F5C4D] focus:outline-none"
+            className="h-10 rounded-xl border border-[#CBD2D9] bg-white px-3 text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/15"
           >
             <option value="">Todos los municipios</option>
             {jutiapaMunicipalities.map((m) => (
@@ -335,6 +378,22 @@ export function StationsPage() {
             ))}
           </select>
         </label>
+
+        {(search || municipalityId || brandId) && (
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#475569] sm:col-span-2">
+            <span>
+              Mostrando <strong className="text-[#0F172A]">{stationsWithDistance.length}</strong>{' '}
+              {stationsWithDistance.length === 1 ? 'estación' : 'estaciones'} filtradas.
+            </span>
+            <button
+              type="button"
+              onClick={clearUrlFilters}
+              className="font-semibold text-[#1D4ED8] hover:underline"
+            >
+              Limpiar filtros
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Lista de estaciones y detalle */}
@@ -347,18 +406,18 @@ export function StationsPage() {
           description="Prueba seleccionando otra marca o municipio, o agrega una nueva estación."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="space-y-2.5 lg:col-span-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+          <div className="min-w-0 space-y-2.5 lg:col-span-7">
             {stationsWithDistance.map(({ station, distance }) => {
               const isSelected = station.id === selectedId;
               return (
                 <button
                   key={station.id}
                   type="button"
-                  onClick={() => setSelectedId(station.id)}
+                  onClick={() => selectStation(station.id)}
                   className={`flex w-full items-start gap-3.5 rounded-2xl border bg-white p-4 text-left transition-all active:scale-[0.99] ${
                     isSelected
-                      ? 'border-[#0F5C4D] ring-2 ring-[#0F5C4D]/15'
+                      ? 'border-[#1D4ED8] ring-2 ring-[#1D4ED8]/15'
                       : 'border-[#E2E6EA] hover:border-[#CBD2D9]'
                   }`}
                 >
@@ -400,7 +459,7 @@ export function StationsPage() {
                             {formatGtq(memReference.regular?.price_gtq_gallon)} · D:{' '}
                             {formatGtq(memReference.diesel?.price_gtq_gallon)}
                           </span>
-                          <span className="rounded bg-[#EAF3F1] px-1.5 py-0.5 text-[10px] font-semibold text-[#0F5C4D]">
+                          <span className="rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#1D4ED8]">
                             Ref. MEM Jutiapa
                           </span>
                         </div>
@@ -418,7 +477,10 @@ export function StationsPage() {
             })}
           </div>
 
-          <aside className="h-fit rounded-2xl border border-[#E2E6EA] bg-white p-5">
+          <aside
+            ref={detailPanelRef}
+            className="min-w-0 h-fit scroll-mt-20 rounded-2xl border border-[#E2E6EA] bg-white p-5 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
+          >
             {!selectedId ? (
               <div className="py-6 text-center text-xs text-[#64748B]">
                 Toca un pin en el mapa o una estación de la lista para ver su dirección, enlace en OpenStreetMap e historial.
@@ -431,7 +493,7 @@ export function StationsPage() {
                   <div className="flex items-center gap-2.5 min-w-0">
                     <BrandLogo brandId={detailQuery.data.station.brand_id} size={38} />
                     <div className="min-w-0">
-                      <div className="text-[11px] font-bold uppercase tracking-wide text-[#0F5C4D]">
+                      <div className="text-[11px] font-bold uppercase tracking-wide text-[#1D4ED8]">
                         {detailQuery.data.station.brand_name}
                       </div>
                       <h3 className="truncate text-sm font-bold text-[#0F172A]">
@@ -469,7 +531,7 @@ export function StationsPage() {
                           href={`https://www.openstreetmap.org/?mlat=${detailQuery.data.station.latitude}&mlon=${detailQuery.data.station.longitude}#map=17/${detailQuery.data.station.latitude}/${detailQuery.data.station.longitude}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F5C4D] px-3 text-xs font-semibold text-white hover:bg-[#0B463A]"
+                          className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-3 text-xs font-semibold text-white hover:bg-[#1E40AF]"
                         >
                           Abrir en OpenStreetMap
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -479,9 +541,9 @@ export function StationsPage() {
                 </dl>
 
                 {hasMemReference && (
-                  <div className="rounded-xl border border-[#0F5C4D]/20 bg-[#EAF3F1]/60 p-3 text-xs">
+                  <div className="rounded-xl border border-[#1D4ED8]/20 bg-[#EFF6FF]/60 p-3 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-[#0F5C4D]">
+                      <span className="text-[11px] font-bold text-[#1D4ED8]">
                         Referencia oficial MEM · Jutiapa
                       </span>
                       {memReference.observed_at && (
@@ -517,6 +579,8 @@ export function StationsPage() {
                   </div>
                 )}
 
+                <CommunityPriceSection stationId={detailQuery.data.station.id} />
+
                 <div className="border-t border-[#E2E6EA] pt-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-semibold text-[#0F172A]">
@@ -524,7 +588,7 @@ export function StationsPage() {
                     </div>
                     <Link
                       to="/colaboradores"
-                      className="text-[11px] font-semibold text-[#0F5C4D] hover:underline"
+                      className="text-[11px] font-semibold text-[#1D4ED8] hover:underline"
                     >
                       Reportar precio
                     </Link>
@@ -552,7 +616,7 @@ export function StationsPage() {
                                 {formatDateGt(h.observed_at)} · {modalityLabel(h.service_modality)}
                               </div>
                               {delta && (
-                                <div className="text-[10px] font-medium text-[#0F5C4D]">
+                                <div className="text-[10px] font-medium text-[#1D4ED8]">
                                   {delta}
                                 </div>
                               )}

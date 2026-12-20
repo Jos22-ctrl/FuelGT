@@ -80,6 +80,26 @@ export function extractBearerToken(req: Request): string | null {
   return token || null;
 }
 
+/**
+ * Calcula un identificador anónimo diario usando HMAC-SHA256 de IP + user-agent + día (America/Guatemala).
+ * Nunca almacena ni devuelve la IP real ni el user-agent.
+ */
+export function computeAnonymousVoterHash(req: Request, now: Date = new Date()): string {
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+  const userAgent = String(req.headers['user-agent'] || '').slice(0, 256);
+  const gtDay = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Guatemala',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+
+  return crypto
+    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .update(`${ip}|${userAgent}|${gtDay}`)
+    .digest('hex');
+}
+
 interface RateBucket {
   count: number;
   resetAt: number;
@@ -89,11 +109,16 @@ interface RateBucket {
  * Limitador de tasa en memoria por IP y ruta (protección básica para MVP/serverless).
  * En producción multi-instancia se recomienda respaldar con Upstash Redis / Supabase Edge.
  */
-export function createRateLimiter(maxRequests: number, windowMs: number) {
+export function createRateLimiter(
+  maxRequests: number,
+  windowMs: number,
+  keyPrefix?: string
+) {
   const buckets = new Map<string, RateBucket>();
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const key = `${req.ip || 'unknown'}:${req.baseUrl}${req.path}`;
+    const scope = keyPrefix || `${req.baseUrl}${req.path}`;
+    const key = `${req.ip || 'unknown'}:${scope}`;
     const now = Date.now();
     const existing = buckets.get(key);
 

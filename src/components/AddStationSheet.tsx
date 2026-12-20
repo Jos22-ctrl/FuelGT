@@ -175,7 +175,7 @@ export function AddStationSheet({
         <div className="overflow-y-auto px-5 py-4 pb-safe">
           {!user ? (
             <div className="space-y-4 py-6 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EAF3F1] text-[#0F5C4D]">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF6FF] text-[#1D4ED8]">
                 <MapPin className="h-6 w-6" aria-hidden="true" />
               </div>
               <div className="space-y-1">
@@ -190,7 +190,7 @@ export function AddStationSheet({
               <Link
                 to="/colaboradores"
                 onClick={onClose}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#0F5C4D] px-5 text-xs font-semibold text-white hover:bg-[#0B463A]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 text-xs font-semibold text-white hover:bg-[#1E40AF]"
               >
                 <LogIn className="h-4 w-4" aria-hidden="true" />
                 Ir a iniciar sesión
@@ -205,7 +205,7 @@ export function AddStationSheet({
                   value={commercialName}
                   onChange={(e) => setCommercialName(e.target.value)}
                   placeholder="Ej. Texaco El Calvario"
-                  className="h-11 w-full rounded-xl border border-[#CBD2D9] bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F5C4D] focus:outline-none sm:h-10 sm:text-xs"
+                  className="h-11 w-full rounded-xl border border-[#CBD2D9] bg-white px-3 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none sm:h-10 sm:text-xs"
                 />
               </label>
 
@@ -215,7 +215,7 @@ export function AddStationSheet({
                   <select
                     value={brandId}
                     onChange={(e) => setBrandId(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-[#CBD2D9] bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F5C4D] focus:outline-none sm:h-10 sm:text-xs"
+                    className="h-11 w-full rounded-xl border border-[#CBD2D9] bg-white px-3 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none sm:h-10 sm:text-xs"
                   >
                     {brands.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -230,7 +230,7 @@ export function AddStationSheet({
                   <select
                     value={municipalityId}
                     onChange={(e) => setMunicipalityId(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-[#CBD2D9] bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F5C4D] focus:outline-none sm:h-10 sm:text-xs"
+                    className="h-11 w-full rounded-xl border border-[#CBD2D9] bg-white px-3 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none sm:h-10 sm:text-xs"
                   >
                     {municipalities.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -249,7 +249,7 @@ export function AddStationSheet({
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Ej. Km 118 Carretera Interamericana, zona 1"
-                  className="h-11 w-full rounded-xl border border-[#CBD2D9] bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F5C4D] focus:outline-none sm:h-10 sm:text-xs"
+                  className="h-11 w-full rounded-xl border border-[#CBD2D9] bg-white px-3 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none sm:h-10 sm:text-xs"
                 />
               </label>
 
@@ -263,7 +263,7 @@ export function AddStationSheet({
                     type="button"
                     onClick={handleUseMyLocation}
                     disabled={gpsLoading}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#0F5C4D]/30 bg-[#EAF3F1] px-3 text-xs font-semibold text-[#0F5C4D] hover:bg-[#DDECE8] disabled:opacity-60"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#1D4ED8]/30 bg-[#EFF6FF] px-3 text-xs font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE] disabled:opacity-60"
                   >
                     {gpsLoading ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -305,7 +305,7 @@ export function AddStationSheet({
                         setGpsAccuracy(null);
                       }}
                       placeholder="14.291700"
-                      className="h-9 w-full rounded-lg border border-[#CBD2D9] px-2.5 font-mono text-xs text-[#0F172A] focus:border-[#0F5C4D] focus:outline-none"
+                      className="h-9 w-full rounded-lg border border-[#CBD2D9] px-2.5 font-mono text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -320,13 +320,13 @@ export function AddStationSheet({
                         setGpsAccuracy(null);
                       }}
                       placeholder="-89.895800"
-                      className="h-9 w-full rounded-lg border border-[#CBD2D9] px-2.5 font-mono text-xs text-[#0F172A] focus:border-[#0F5C4D] focus:outline-none"
+                      className="h-9 w-full rounded-lg border border-[#CBD2D9] px-2.5 font-mono text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
                     />
                   </label>
                 </div>
 
                 {gpsAccuracy !== null && latitude !== null && longitude !== null && (
-                  <p className="text-[11px] text-[#0F5C4D]">
+                  <p className="text-[11px] text-[#1D4ED8]">
                     GPS obtenido con precisión aproximada de ±{gpsAccuracy} m. Puedes mover el punto
                     tocando el mapa si deseas mayor exactitud.
                   </p>
@@ -350,7 +350,7 @@ export function AddStationSheet({
                 <button
                   type="submit"
                   disabled={createMutation.isPending}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#0F5C4D] px-5 text-xs font-semibold text-white hover:bg-[#0B463A] disabled:opacity-60"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-5 text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
                 >
                   {createMutation.isPending && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

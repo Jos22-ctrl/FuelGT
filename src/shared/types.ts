@@ -328,3 +328,32 @@ export interface PaginatedResponse<T> {
   page_size: number;
   total_pages: number;
 }
+
+export interface CommunityFuelPriceView {
+  fuel_code: FuelCode;
+  mem_price_gtq_gallon: number | null;
+  display_source: 'MEM' | 'COMUNIDAD';
+  display_price_gtq_gallon: number | null;
+  delta_vs_mem_gtq: number | null;
+  has_consensus: boolean;
+  is_tie: boolean;
+  tie_prices: number[];
+  active_votes_count: number;
+  leading_price_gtq_gallon: number | null;
+  leading_votes_count: number;
+  min_votes_required: number;
+  window_days: number;
+  tolerance_gtq: number;
+  last_vote_at: string | null;
+  my_vote_price_gtq_gallon: number | null;
+}
+
+export interface StationCommunityPriceResponse {
+  station_id: string;
+  department_id: string;
+  mem_observed_at: string | null;
+  consensus_min_votes: number;
+  window_days: number;
+  tolerance_gtq: number;
+  fuels: Record<FuelCode, CommunityFuelPriceView>;
+}

@@ -82,7 +82,7 @@ export function LocationPickerMap({
     if (!markerRef.current) {
       markerRef.current = L.circleMarker(latLng, {
         radius: 10,
-        fillColor: '#0F5C4D',
+        fillColor: '#1D4ED8',
         color: '#FFFFFF',
         weight: 3,
         opacity: 1,

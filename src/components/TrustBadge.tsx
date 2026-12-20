@@ -7,13 +7,13 @@ const TRUST_STYLES: Record<
 > = {
   OFFICIAL: {
     label: 'OFICIAL',
-    className: 'bg-[#EAF3F1] text-[#0F5C4D] border-[#0F5C4D]/25',
+    className: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#1D4ED8]/25',
     Icon: ShieldCheck,
     title: 'Información publicada por una fuente institucional',
   },
   VERIFIED: {
     label: 'VERIFICADA',
-    className: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#1D4ED8]/25',
+    className: 'bg-[#E0F2FE] text-[#0369A1] border-[#0369A1]/25',
     Icon: CheckCircle2,
     title: 'Información individual comprobada',
   },

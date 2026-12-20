@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink, Fuel } from 'lucide-react';
+import { ExternalLink, Fuel, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo.tsx';
@@ -44,6 +44,7 @@ export function PricesPage() {
     preferences.defaultFuel === 'all' ? '' : preferences.defaultFuel
   );
   const [brandId, setBrandId] = useState('');
+  const [stationSearch, setStationSearch] = useState('');
   const [modality, setModality] = useState(
     preferences.defaultModality === 'all' ? '' : preferences.defaultModality
   );
@@ -99,13 +100,14 @@ export function PricesPage() {
   });
 
   const verifiedStationsQuery = useQuery({
-    queryKey: ['stations-for-prices', municipalityId, brandId],
+    queryKey: ['stations-for-prices', municipalityId, brandId, stationSearch],
     queryFn: () =>
       apiRequest<PaginatedResponse<Station>>(
         `/stations${buildQueryString({
           department_id: 'dep-22',
           municipality_id: municipalityId || undefined,
           brand_id: brandId || undefined,
+          search: stationSearch.trim() || undefined,
           page_size: 100,
         })}`
       ),
@@ -174,8 +176,8 @@ export function PricesPage() {
         </button>
       </div>
 
-      {/* Tira horizontal de filtros rápidos por combustible (thumb-friendly) */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      {/* Tira horizontal de filtros rápidos por combustible (thumb-friendly en móvil, fila completa en PC) */}
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:flex-wrap lg:overflow-visible">
         {FUEL_CHIPS.map((chip) => (
           <button
             key={chip.value || 'all'}
@@ -186,7 +188,7 @@ export function PricesPage() {
             }}
             className={`min-h-[40px] shrink-0 rounded-xl border px-4 text-xs font-semibold transition-colors whitespace-nowrap ${
               fuelCode === chip.value
-                ? 'border-[#0F5C4D] bg-[#0F5C4D] text-white'
+                ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
                 : 'border-[#E2E6EA] bg-white text-[#334155]'
             }`}
           >
@@ -194,6 +196,37 @@ export function PricesPage() {
           </button>
         ))}
       </div>
+
+      {/* Buscador rápido en pestaña Estaciones */}
+      {tab === 'stations' && (
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#1D4ED8]"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={stationSearch}
+            onChange={(e) => {
+              setStationSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Buscar marca, estación o lugar (ej. Puma, Shell, Mita...)"
+            aria-label="Buscar marca, estación o lugar"
+            className="h-11 w-full rounded-2xl border border-[#CBD2D9] bg-white pl-10 pr-10 text-xs text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/15"
+          />
+          {stationSearch && (
+            <button
+              type="button"
+              onClick={() => setStationSearch('')}
+              aria-label="Limpiar búsqueda"
+              className="absolute right-2.5 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#F0F2F4] text-[#475569] hover:text-[#0F172A]"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Filtros complementarios */}
       <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2E6EA] bg-white p-4 lg:grid-cols-4">
@@ -331,7 +364,7 @@ export function PricesPage() {
                           href={row.source_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-[#0F5C4D]"
+                          className="inline-flex items-center gap-1 font-medium text-[#1D4ED8]"
                         >
                           MEM <ExternalLink className="h-3 w-3" />
                         </a>
@@ -387,7 +420,7 @@ export function PricesPage() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label="Abrir fuente oficial MEM"
-                                className="text-[#0F5C4D]"
+                                className="text-[#1D4ED8]"
                               >
                                 <ExternalLink className="h-3 w-3" />
                               </a>
@@ -425,10 +458,10 @@ export function PricesPage() {
           <div className="space-y-4">
             {/* Banda de referencia oficial MEM para Jutiapa */}
             {hasMemReference && (
-              <div className="rounded-2xl border border-[#0F5C4D]/25 bg-[#EAF3F1]/70 p-4">
+              <div className="rounded-2xl border border-[#1D4ED8]/25 bg-[#EFF6FF]/70 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-bold text-[#0F5C4D]">
+                    <h3 className="text-xs font-bold text-[#1D4ED8]">
                       Referencia oficial MEM · Departamento de Jutiapa
                     </h3>
                     <p className="mt-0.5 text-[11px] text-[#475569]">
@@ -442,7 +475,7 @@ export function PricesPage() {
                       href={memReference.source_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F5C4D] hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] hover:underline"
                     >
                       Fuente MEM
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -451,19 +484,19 @@ export function PricesPage() {
                 </div>
 
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
-                  <div className="rounded-xl border border-[#0F5C4D]/15 bg-white px-3 py-2.5 text-center">
+                  <div className="rounded-xl border border-[#1D4ED8]/15 bg-white px-3 py-2.5 text-center">
                     <div className="text-[10px] font-medium text-[#64748B]">Superior</div>
                     <div className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0F172A] sm:text-lg">
                       {formatGtq(memReference.superior?.price_gtq_gallon)}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#0F5C4D]/15 bg-white px-3 py-2.5 text-center">
+                  <div className="rounded-xl border border-[#1D4ED8]/15 bg-white px-3 py-2.5 text-center">
                     <div className="text-[10px] font-medium text-[#64748B]">Regular</div>
                     <div className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0F172A] sm:text-lg">
                       {formatGtq(memReference.regular?.price_gtq_gallon)}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#0F5C4D]/15 bg-white px-3 py-2.5 text-center">
+                  <div className="rounded-xl border border-[#1D4ED8]/15 bg-white px-3 py-2.5 text-center">
                     <div className="text-[10px] font-medium text-[#64748B]">Diésel</div>
                     <div className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0F172A] sm:text-lg">
                       {formatGtq(memReference.diesel?.price_gtq_gallon)}
@@ -502,7 +535,7 @@ export function PricesPage() {
                             {formatDateGt(row.observed_at)} · {modalityLabel(row.service_modality)}
                           </span>
                           {delta && (
-                            <span className="font-semibold text-[#0F5C4D]">{delta}</span>
+                            <span className="font-semibold text-[#1D4ED8]">{delta}</span>
                           )}
                         </div>
                       </div>
@@ -559,7 +592,7 @@ export function PricesPage() {
                     </h4>
                     <Link
                       to="/colaboradores"
-                      className="text-xs font-semibold text-[#0F5C4D] hover:underline"
+                      className="text-xs font-semibold text-[#1D4ED8] hover:underline"
                     >
                       Reportar precio real →
                     </Link>
@@ -580,8 +613,8 @@ export function PricesPage() {
                             <div className="text-xs text-[#64748B]">
                               {station.brand_name} · {station.municipality_name}
                             </div>
-                            <div className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#0F5C4D]">
-                              <span className="rounded bg-[#EAF3F1] px-1.5 py-0.5">
+                            <div className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#1D4ED8]">
+                              <span className="rounded bg-[#EFF6FF] px-1.5 py-0.5">
                                 Ref. MEM Jutiapa
                               </span>
                               <span className="font-normal text-[#64748B]">

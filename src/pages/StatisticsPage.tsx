@@ -122,7 +122,7 @@ export function StatisticsPage() {
               {trend.direction === 'up' ? (
                 <ArrowUpRight className="h-5 w-5 text-[#991B1B]" aria-hidden="true" />
               ) : trend.direction === 'down' ? (
-                <ArrowDownRight className="h-5 w-5 text-[#0F5C4D]" aria-hidden="true" />
+                <ArrowDownRight className="h-5 w-5 text-[#1D4ED8]" aria-hidden="true" />
               ) : (
                 <Minus className="h-5 w-5 text-[#64748B]" aria-hidden="true" />
               )}
@@ -182,7 +182,7 @@ export function StatisticsPage() {
                   type="monotone"
                   dataKey="superior"
                   name="Superior"
-                  stroke="#0F5C4D"
+                  stroke="#1D4ED8"
                   strokeWidth={2.5}
                   dot={{ r: 4 }}
                   connectNulls
@@ -191,7 +191,7 @@ export function StatisticsPage() {
                   type="monotone"
                   dataKey="regular"
                   name="Regular"
-                  stroke="#2563EB"
+                  stroke="#0284C7"
                   strokeWidth={2.5}
                   dot={{ r: 4 }}
                   connectNulls
@@ -230,8 +230,8 @@ export function StatisticsPage() {
                 <YAxis tick={{ fontSize: 10, fill: '#475569' }} tickFormatter={(v) => `Q${v}`} />
                 <Tooltip formatter={(val: unknown) => (typeof val === 'number' ? formatGtq(val) : '—')} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="superior" name="Superior" fill="#0F5C4D" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="regular" name="Regular" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="superior" name="Superior" fill="#1D4ED8" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="regular" name="Regular" fill="#0284C7" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="diesel" name="Diésel" fill="#D97706" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
